@@ -54,13 +54,23 @@ jobs:
         run: |
           cd engine
           set -o pipefail
-          cmake --preset windows-msys2 -DTUXRACER_MODS=OFF -DCMAKE_C_FLAGS=-Wno-error=incompatible-pointer-types 2>&1 | tee build/configure.log || { echo "::error::Configure failed: $(tail -c 2000 build/configure.log | tr '\n' ' ')"; exit 1; }
+          cmake --preset windows-msys2 -DTUXRACER_MODS=OFF -DTUXRACER_BUILD_TESTS=ON -DCMAKE_C_FLAGS=-Wno-error=incompatible-pointer-types 2>&1 | tee build/configure.log || { echo "::error::Configure failed: $(tail -c 2000 build/configure.log | tr '\n' ' ')"; exit 1; }
       - name: Compile source
         shell: msys2 {0}
         run: |
           cd engine
           set -o pipefail
           cmake --build --preset windows-msys2 2>&1 | tee build/compile.log || { echo "::error::Compile failed: $(grep -iE "fatal error:|error:|ninja:|FAILED:" build/compile.log | tail -n 12 | tr '\n' ' ')"; exit 1; }
+      - name: Test race scoring and save round-trip
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cd engine/build/windows-msys2
+          ./race_score_test.exe
+          mkdir -p save-test/config
+          cd save-test
+          ../save_roundtrip_test.exe write
+          ../save_roundtrip_test.exe read
       - name: Stage comparison package and inspect imports
         shell: msys2 {0}
         run: |

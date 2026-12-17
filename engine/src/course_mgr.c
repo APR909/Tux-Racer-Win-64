@@ -634,7 +634,7 @@ race_data_t* create_race_data ( Tcl_Interp *ip, char *string, char **err_msg )
     bool_t   herring_req_init = False;
     scalar_t time_req[DIFFICULTY_NUM_LEVELS];
     bool_t   time_req_init = False;
-    scalar_t score_req[DIFFICULTY_NUM_LEVELS];
+    int      score_req[DIFFICULTY_NUM_LEVELS];
     bool_t   score_req_init = False;
 
     bool_t   mirrored = False;
@@ -723,7 +723,7 @@ race_data_t* create_race_data ( Tcl_Interp *ip, char *string, char **err_msg )
 		goto bail_race_data;
 	    }
 
-	    if ( get_tcl_tuple( ip, *argv, score_req,
+	    if ( get_tcl_int_tuple( ip, *argv, score_req,
 				sizeof(score_req)/sizeof(score_req[0]) )
 		 == TCL_ERROR ) 
 	    {

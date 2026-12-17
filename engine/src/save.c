@@ -306,7 +306,12 @@ void init_saved_games( void )
 		     dir_name,
 		     cur_dir_filename );
 
-	    save_stream = fopen( file_name, "r" );
+	    save_stream = fopen( file_name, "rb" );
+            if ( save_stream == NULL ) {
+                print_warning( IMPORTANT_WARNING, "Couldn't read file `%s': %s",
+                               file_name, strerror( errno ) );
+                continue;
+            }
 
 	    if ( fread( magic, sizeof(magic), 1, save_stream ) != 1 ||
 		 strncmp( magic, SAVE_MAGIC_V1, sizeof(magic) ) != 0 ) 
@@ -541,7 +546,7 @@ static void truncate_and_init_save_file( char *player_name )
     if ( get_save_game_file_name( save_file, player_name, 
 				  sizeof(save_file) ) == 0 ) 
     {
-	save_stream = fopen( save_file, "w" );
+	save_stream = fopen( save_file, "wb" );
 	if ( save_stream == NULL ) {
 	    print_warning( IMPORTANT_WARNING,
 			   "Couldn't open `%s' for writing: %s",
