@@ -41,3 +41,11 @@ creates a clean folder, not a rebuilt executable. It includes tracked defaults,
 not locally generated options or saves. The packaging check is structural and
 does not establish gameplay, compatibility, source correspondence, or license
 compliance.
+
+## Supplied source and comparison build
+
+The source provided later by the project owner is in `engine/`. It is related to
+but not verified as identical to the source used for the bundled executable.
+See [SOURCE-COMPARISON.md](SOURCE-COMPARISON.md) for the Windows comparison
+workflow, recorded evidence, and reproducibility limitations. This does not
+resolve the dependency licensing review above.
