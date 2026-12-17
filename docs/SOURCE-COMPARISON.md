@@ -21,7 +21,9 @@ exact match.
 
 `.github/workflows/windows-source-build.yml` builds a **comparison candidate**
 on `windows-2022` using MSYS2 UCRT64, the supplied CMake files, and
-`TUXRACER_MODS=OFF`. It copies current game data into a temporary build input,
+`TUXRACER_MODS=OFF`. GCC is passed `-Wno-error=incompatible-pointer-types`
+to allow the legacy Tcl callback code to compile with current GCC while retaining
+warnings; these warnings require future source fixes. It copies current game data into a temporary build input,
 stages a separate package and uploads `windows-source-comparison` as a GitHub
 Actions artifact. It never replaces the checked-in original executable.
 The artifact includes:
