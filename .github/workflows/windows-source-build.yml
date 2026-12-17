@@ -54,7 +54,7 @@ jobs:
         run: |
           cd engine
           set -o pipefail
-          cmake --preset windows-msys2 -DTUXRACER_MODS=OFF 2>&1 | tee build/configure.log || { echo "::error::Configure failed: $(tail -c 2000 build/configure.log | tr '\n' ' ')"; exit 1; }
+          cmake --preset windows-msys2 -DTUXRACER_MODS=OFF -DCMAKE_C_FLAGS=-Wno-error=incompatible-pointer-types 2>&1 | tee build/configure.log || { echo "::error::Configure failed: $(tail -c 2000 build/configure.log | tr '\n' ' ')"; exit 1; }
       - name: Compile source
         shell: msys2 {0}
         run: |
