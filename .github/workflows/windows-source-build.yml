@@ -75,7 +75,8 @@ jobs:
           gcc -std=c99 -Wall -Wextra ../../tests/bunny_effects_test.c -lm -o bunny_effects_test.exe
           ./bunny_effects_test.exe
           ./race_score_test.exe
-          ./bunny_runtime_test.exe
+          ./bunny_runtime_test.exe > bunny-runtime.log 2>&1 || { echo "::error::Bunny runtime: $(tail -n 12 bunny-runtime.log | tr '\n' ' ')"; exit 1; }
+          cat bunny-runtime.log
           mkdir -p save-test/config
           cd save-test
           ../save_roundtrip_test.exe write

@@ -73,7 +73,9 @@ int main(int argc, char **argv)
     }
     /* Exercise the real course decoder and quadtree setup, including the
        increased static detail used by the remaster. No OpenGL context needed. */
+    fprintf(stderr, "MARK registering course callbacks\n"); fflush(stderr);
     register_course_load_tcl_callbacks(ip);
+    fprintf(stderr, "MARK decoding course maps\n"); fflush(stderr);
     if (Tcl_Eval(ip, "tux_course_dim 90 480 55 470; tux_angle 25; "
                      "tux_elev_scale 7; tux_elev elev.rgb; tux_terrain terrain.rgb") != TCL_OK) {
         fprintf(stderr, "Course maps failed: %s\n", Tcl_GetStringResult(ip)); return 1;
@@ -86,14 +88,18 @@ int main(int argc, char **argv)
         g_game.race.course = "bunny_hill";
         view.x = 45; view.y = 10; view.z = -3;
         for (variant = 0; variant < 2; ++variant) {
+            fprintf(stderr, "MARK quadtree variant %d start\n", variant); fflush(stderr);
             setparam_bunny_hill_remaster(variant);
             init_course_quadtree(get_course_elev_data(), nx, ny,
                                  90.0 / (nx-1), -480.0 / (ny-1), view, 75.0);
+            fprintf(stderr, "MARK quadtree variant %d initialized\n", variant); fflush(stderr);
             for (step = 0; step < 12; ++step) {
                 view.z = -3.0 - step * 35.0;
                 update_course_quadtree(view, variant ? 112.5f : 75.0f);
             }
+            fprintf(stderr, "MARK quadtree variant %d updates completed\n", variant); fflush(stderr);
             reset_course_quadtree();
+            fprintf(stderr, "MARK quadtree variant %d freed\n", variant); fflush(stderr);
         }
     }
     Tcl_DeleteInterp(ip);
