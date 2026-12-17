@@ -1,7 +1,8 @@
 /* Exercise the actual race parser, including all four score requirements. */
+#define SDL_MAIN_HANDLED
 #include "../src/course_mgr.c"
 
-void handle_system_error(int exit_code, char *fmt, ...) { (void)fmt; exit(exit_code); }
+game_data_t g_game;
 
 int main(int argc, char **argv)
 {

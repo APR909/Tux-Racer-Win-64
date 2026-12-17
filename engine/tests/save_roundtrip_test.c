@@ -1,14 +1,14 @@
 /* Separate write/read invocations exercise persistence across process restarts. */
-#include "tuxracer.h"
-#include "save.h"
+#define SDL_MAIN_HANDLED
+#define get_config_dir_name test_get_config_dir_name
+#include "../src/save.c"
+#undef get_config_dir_name
 
-int get_config_dir_name(char *buff, int len) {
+game_data_t g_game;
+int test_get_config_dir_name(char *buff, int len) {
     if (len < 7) return 1;
     strcpy(buff, "config"); return 0;
 }
-void print_warning(int level, char *fmt, ...) { (void)level; (void)fmt; }
-void print_debug(debug_mode_t mode, char *fmt, ...) { (void)mode; (void)fmt; }
-void handle_system_error(int code, char *fmt, ...) { (void)fmt; exit(code); }
 
 int main(int argc, char **argv) {
     scalar_t time;
