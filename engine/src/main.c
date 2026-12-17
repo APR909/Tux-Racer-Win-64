@@ -81,6 +81,7 @@ void cleanup(void)
     /* [MOD HOOK] let mods release resources before the window goes away */
     tuxracer_mods_shutdown();
 
+    options_apply_pending_display_settings();
     write_config_file();
     write_saved_games();
 

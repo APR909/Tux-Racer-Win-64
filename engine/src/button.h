@@ -45,6 +45,8 @@ void button_set_clicked_image( button_t *button, char *texture_binding,
 			       point2d_t p0, point2d_t p1, colour_t colour );
 void button_set_disabled_image( button_t *button, char *texture_binding,
 				point2d_t p0, point2d_t p1, colour_t colour_t );
+/* The label must remain valid for the lifetime of the button. */
+void button_set_label( button_t *button, char *label );
 void button_set_position( button_t *button, point2d_t pos );
 scalar_t button_get_width( button_t *button );
 scalar_t button_get_height( button_t *button );

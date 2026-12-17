@@ -28,6 +28,8 @@ extern "C"
 #include "tuxracer.h"
 
 void game_type_select_register();
+/* Apply deferred display settings just before writing the config at exit. */
+void options_apply_pending_display_settings(void);
 
 #endif /* GAME_TYPE_SELECT_H */
 

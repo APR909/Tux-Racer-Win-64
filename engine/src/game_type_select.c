@@ -30,11 +30,102 @@
 #include "multiplayer.h"
 #include "ui_snow.h"
 #include "joystick.h"
+#include "fonts.h"
+#include "options_logic.h"
 
 static button_t *enter_event_btn = NULL;
 static button_t *practice_btn = NULL;
 static button_t *credits_btn = NULL;
 static button_t *quit_btn = NULL;
+static button_t *options_btn = NULL;
+static button_t *music_btn = NULL, *sound_btn = NULL, *display_btn = NULL;
+static button_t *resolution_btn = NULL, *options_back_btn = NULL;
+static bool_t options_visible = False;
+static int requested_options_view = -1;
+static bool_t display_pending = False;
+static bool_t pending_fullscreen;
+static int pending_width, pending_height;
+static char music_label[64], sound_label[64], display_label[64], resolution_label[64];
+
+/* Keep pending display settings separate from the active window's dimensions:
+ * reshape() updates the active values every frame. They are saved at exit and
+ * applied on the next launch, avoiding a risky OpenGL context recreation. */
+void options_apply_pending_display_settings(void)
+{
+    if (display_pending) {
+        setparam_fullscreen(pending_fullscreen);
+        setparam_x_resolution(pending_width);
+        setparam_y_resolution(pending_height);
+    }
+}
+
+static void update_option_labels(void)
+{
+    snprintf(music_label, sizeof(music_label), "Music: %d%%", (getparam_music_enabled() ? getparam_music_volume() : 0) * 100 / 128);
+    snprintf(sound_label, sizeof(sound_label), "Sound: %d%%", (getparam_sound_enabled() ? getparam_sound_volume() : 0) * 100 / 128);
+    snprintf(display_label, sizeof(display_label), "Display: %s*", pending_fullscreen ? "Fullscreen" : "Windowed");
+    snprintf(resolution_label, sizeof(resolution_label), "Window: %d x %d*", pending_width, pending_height);
+    button_set_label(music_btn, music_label);
+    button_set_label(sound_btn, sound_label);
+    button_set_label(display_btn, display_label);
+    button_set_label(resolution_btn, resolution_label);
+}
+
+static void show_options(bool_t visible)
+{
+    button_t *main_buttons[] = {enter_event_btn, practice_btn, options_btn, credits_btn, quit_btn};
+    button_t *option_buttons[] = {music_btn, sound_btn, display_btn, resolution_btn, options_back_btn};
+    unsigned int i;
+    options_visible = visible;
+    if (visible) {
+        if (!display_pending) {
+            pending_fullscreen = getparam_fullscreen();
+            pending_width = getparam_x_resolution();
+            pending_height = getparam_y_resolution();
+        }
+        update_option_labels();
+    }
+    for (i = 0; i < sizeof(main_buttons)/sizeof(main_buttons[0]); ++i)
+        button_set_visible(main_buttons[i], !visible);
+    for (i = 0; i < sizeof(option_buttons)/sizeof(option_buttons[0]); ++i)
+        button_set_visible(option_buttons[i], visible);
+    ui_set_dirty();
+}
+
+static void options_click_cb(button_t *button, void *userdata) { (void)button; (void)userdata; requested_options_view = 1; ui_set_dirty(); }
+static void options_back_cb(button_t *button, void *userdata) { (void)button; (void)userdata; requested_options_view = 0; ui_set_dirty(); }
+static void music_click_cb(button_t *button, void *userdata)
+{
+    (void)button; (void)userdata;
+    if (getparam_music_enabled())
+        setparam_music_volume(options_next_volume(getparam_music_volume()));
+    setparam_music_enabled(True);
+    if (!is_music_playing()) play_music("start_screen");
+    update_option_labels();
+}
+static void sound_click_cb(button_t *button, void *userdata)
+{
+    (void)button; (void)userdata;
+    if (getparam_sound_enabled())
+        setparam_sound_volume(options_next_volume(getparam_sound_volume()));
+    setparam_sound_enabled(True);
+    update_option_labels();
+}
+static void display_click_cb(button_t *button, void *userdata)
+{
+    (void)button; (void)userdata;
+    pending_fullscreen = !pending_fullscreen;
+    display_pending = True;
+    update_option_labels();
+}
+static void resolution_click_cb(button_t *button, void *userdata)
+{
+    (void)button; (void)userdata;
+    options_next_resolution(&pending_width, &pending_height);
+    display_pending = True;
+    update_option_labels();
+}
+
 
 
 void enter_event_click_cb( button_t* button, void *userdata )
@@ -83,23 +174,24 @@ void quit_click_cb( button_t *button, void *userdata )
 
 static void set_widget_positions()
 {
-    button_t **button_list[] = { &enter_event_btn,
-				  &practice_btn,
-				  &credits_btn,
-				  &quit_btn };
+    button_t **main_buttons[] = { &enter_event_btn, &practice_btn, &options_btn,
+                                  &credits_btn, &quit_btn };
+    button_t **option_buttons[] = { &music_btn, &sound_btn, &display_btn,
+                                    &resolution_btn, &options_back_btn };
+    button_t ***button_list = options_visible ? option_buttons : main_buttons;
     int w = getparam_x_resolution();
     int h = getparam_y_resolution();
     int box_height;
     int box_max_y;
     int top_y;
     int bottom_y;
-    int num_buttons = sizeof( button_list ) / sizeof( button_list[0] );
+    int num_buttons = 5;
     int i;
     int tot_button_height = 0;
     int button_sep =0;
     int cur_y_pos;
 
-    box_height = 210;
+    box_height = 230;
     box_max_y = h - 128;
 
     bottom_y = 0.4*h - box_height/2;
@@ -174,11 +266,35 @@ static void game_type_select_init(void)
     button_set_visible( quit_btn, True );
     button_set_click_event_cb( quit_btn, quit_click_cb, NULL );
 
+    options_btn = button_create(dummy_pos, 300, 40, "button_label", "Options");
+    music_btn = button_create(dummy_pos, 300, 40, "button_label", music_label);
+    sound_btn = button_create(dummy_pos, 300, 40, "button_label", sound_label);
+    display_btn = button_create(dummy_pos, 300, 40, "button_label", display_label);
+    resolution_btn = button_create(dummy_pos, 300, 40, "button_label", resolution_label);
+    options_back_btn = button_create(dummy_pos, 300, 40, "button_label", "Back");
+    {
+        button_t *all[] = {options_btn, music_btn, sound_btn, display_btn, resolution_btn, options_back_btn};
+        unsigned int i;
+        for (i = 0; i < sizeof(all)/sizeof(all[0]); ++i)
+            button_set_hilit_font_binding(all[i], "button_label_hilit");
+    }
+    button_set_click_event_cb(options_btn, options_click_cb, NULL);
+    button_set_click_event_cb(music_btn, music_click_cb, NULL);
+    button_set_click_event_cb(sound_btn, sound_click_cb, NULL);
+    button_set_click_event_cb(display_btn, display_click_cb, NULL);
+    button_set_click_event_cb(resolution_btn, resolution_click_cb, NULL);
+    button_set_click_event_cb(options_back_btn, options_back_cb, NULL);
+    show_options(False);
+
     play_music( "start_screen" );
 }
 
 static void game_type_select_loop( scalar_t time_step )
 {
+    if (requested_options_view >= 0) {
+        show_options(requested_options_view ? True : False);
+        requested_options_view = -1;
+    }
     check_gl_error();
 
     update_audio();
@@ -200,6 +316,19 @@ static void game_type_select_loop( scalar_t time_step )
 
     ui_draw();
 
+    if (options_visible) {
+        font_t *font;
+        if (get_font_binding("race_requirements", &font)) {
+            glPushMatrix();
+            glTranslatef(getparam_x_resolution()/2.0 - 145, 20, 0);
+            bind_font_texture(font);
+            draw_string(font, getparam_no_audio() ?
+                "Audio disabled in config. * Display changes after restart" :
+                "* Display changes apply after restart");
+            glPopMatrix();
+        }
+    }
+
     reshape( getparam_x_resolution(), getparam_y_resolution() );
 
     winsys_swap_buffers();
@@ -207,6 +336,14 @@ static void game_type_select_loop( scalar_t time_step )
 
 static void game_type_select_term(void)
 {
+    button_delete(options_btn); options_btn = NULL;
+    button_delete(music_btn); music_btn = NULL;
+    button_delete(sound_btn); sound_btn = NULL;
+    button_delete(display_btn); display_btn = NULL;
+    button_delete(resolution_btn); resolution_btn = NULL;
+    button_delete(options_back_btn); options_back_btn = NULL;
+    options_visible = False;
+    requested_options_view = -1;
     button_delete( enter_event_btn );
     enter_event_btn = NULL;
 
@@ -223,6 +360,19 @@ static void game_type_select_term(void)
 START_KEYBOARD_CB( game_type_select_cb )
 {
     if (release) return;
+    if (options_visible) {
+        if (!special) {
+            switch (tolower((unsigned char)key)) {
+            case 27: case 'b': requested_options_view = 0; break;
+            case 'm': music_click_cb(NULL, NULL); break;
+            case 's': sound_click_cb(NULL, NULL); break;
+            case 'd': display_click_cb(NULL, NULL); break;
+            case 'r': resolution_click_cb(NULL, NULL); break;
+            }
+        }
+        winsys_post_redisplay();
+        return;
+    }
 
     if ( !special ) {
 	key = (int) tolower( (char) key );
@@ -242,6 +392,9 @@ START_KEYBOARD_CB( game_type_select_cb )
 	    if ( practice_btn ) {
 		button_simulate_mouse_click( practice_btn );
 	    }
+	    break;
+	case 'o':
+	    if (options_btn) button_simulate_mouse_click(options_btn);
 	    break;
 	case 'c':
 	    if ( credits_btn ) {
