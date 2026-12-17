@@ -81,3 +81,21 @@ add_custom_command(TARGET tuxracer POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_SOURCE_DIR}/data
             $<TARGET_FILE_DIR:tuxracer>/data)
+
+# Focused regression tests run in the Windows comparison build, without a GUI.
+option(TUXRACER_BUILD_TESTS "Build focused race and save regression tests" OFF)
+if(TUXRACER_BUILD_TESTS)
+    if(MSVC)
+        message(FATAL_ERROR "The focused test targets currently require GCC/MinGW")
+    endif()
+    add_executable(race_score_test tests/race_score_test.c src/tcl_util.c src/string_util.c)
+    add_executable(save_roundtrip_test tests/save_roundtrip_test.c src/save.c src/hash.c
+                   src/list.c src/file_util.c src/string_util.c)
+    foreach(test_target race_score_test save_roundtrip_test)
+        target_compile_definitions(${test_target} PRIVATE HAVE_CONFIG_H=1)
+        target_include_directories(${test_target} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated ${TCL_INCLUDE_PATH} src)
+        target_compile_options(${test_target} PRIVATE -ffunction-sections -fdata-sections)
+        target_link_options(${test_target} PRIVATE -Wl,--gc-sections)
+        target_link_libraries(${test_target} PRIVATE TuxRacer::TclCore SDL2::SDL2)
+    endforeach()
+endif()
