@@ -16,15 +16,34 @@ int main(int argc, char **argv) {
     if (argc != 2) return 2;
     Tcl_FindExecutable(argv[0]);
     init_saved_games();
+    init_high_scores();
+    {
+        int index = -1;
+        if (get_sav_index("", &index) || get_sav_index("v", &index) ||
+            get_sav_index("av", &index) || get_sav_index("sav", &index) ||
+            !get_sav_index("player.sav", &index) || index != 6) {
+            fprintf(stderr, "Invalid save filename handling\n");
+            return 1;
+        }
+    }
     if (!strcmp(argv[1], "write")) {
         /* Contains CR, LF, and Windows text-mode EOF byte 0x1a. */
         set_saved_race_results("player", "Event", "Cup", "Race", DIFFICULTY_LEVEL_EASY, 27.5, 23, 0x1a0d0a);
         set_last_completed_cup("player", "Event", DIFFICULTY_LEVEL_EASY, "Cup");
         write_saved_games();
+        set_high_score("Event", "Cup", "player", 0x1a0d0a);
+        write_high_scores();
         return 0;
     }
     if (!strcmp(argv[1], "read")) {
         char *cup = NULL;
+        char *high_player = NULL;
+        int high_score = 0;
+        if (!get_high_score("Event", "Cup", &high_player, &high_score) ||
+            strcmp(high_player, "player") || high_score != 0x1a0d0a) {
+            fprintf(stderr, "High score did not survive restart\n");
+            return 1;
+        }
         if (!get_saved_race_results("player", "Event", "Cup", "Race", DIFFICULTY_LEVEL_EASY, &time, &fish, &score) ||
             time != 27.5 || fish != 23 || score != 0x1a0d0a ||
             !get_last_completed_cup("player", "Event", DIFFICULTY_LEVEL_EASY, &cup) || strcmp(cup, "Cup")) {

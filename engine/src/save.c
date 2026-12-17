@@ -154,9 +154,15 @@ void init_high_scores( void )
 
     score_table = create_hash_table();
     if ( get_high_score_file_name( score_file, sizeof(score_file) ) == 0 ) {
-	score_stream = fopen( score_file, "r" );
+	score_stream = fopen( score_file, "rb" );
 	if (score_stream != NULL) {
 	    while (fread( &this_score, sizeof(this_score), 1, score_stream)) {
+                if ( memchr(this_score.event.event, '\0', sizeof(this_score.event.event)) == NULL ||
+                     memchr(this_score.event.cup, '\0', sizeof(this_score.event.cup)) == NULL ||
+                     memchr(this_score.player_name, '\0', sizeof(this_score.player_name)) == NULL ) {
+                    print_warning( IMPORTANT_WARNING, "Invalid high score record in `%s'", score_file );
+                    continue;
+                }
 		set_high_score( this_score.event.event, this_score.event.cup,
 				this_score.player_name, this_score.score );
 	    }
@@ -195,7 +201,7 @@ bool_t set_high_score( char* event, char* cup, char* player, int score )
     }
 
     if ( !get_hash_entry( *cup_table, cup, (hash_entry_t*)&this_score ) ) {
-	this_score = (score_info_t*)malloc(sizeof(score_info_t));
+	this_score = (score_info_t*)calloc(1, sizeof(score_info_t));
 	strcpy(this_score->event.event, event);
 	strcpy(this_score->event.cup, cup);
 	this_score->event.difficulty = (difficulty_level_t)0;
@@ -220,12 +226,18 @@ void write_high_scores( void )
     char score_file[BUFF_LEN];
 
     if ( get_high_score_file_name( score_file, sizeof(score_file) ) == 0 ) {
-	score_stream = fopen( score_file, "w" );
+	score_stream = fopen( score_file, "wb" );
+        if ( score_stream == NULL ) {
+            print_warning( IMPORTANT_WARNING, "Couldn't write file `%s': %s", score_file, strerror(errno) );
+            return;
+        }
 	begin_hash_scan( score_table, &score_scan_ptr );
 	while ( next_hash_entry( score_scan_ptr, &event_name, (hash_entry_t*)&cup_table ) ) {
 	    begin_hash_scan( *cup_table, &cup_scan_ptr );
 	    while ( next_hash_entry( cup_scan_ptr, &cup_name, (hash_entry_t*)&this_score ) ) {
-		fwrite( this_score, sizeof(this_score), 1, score_stream );
+		if ( fwrite( this_score, sizeof(*this_score), 1, score_stream ) != 1 ) {
+                    print_warning( IMPORTANT_WARNING, "Couldn't write high score to `%s'", score_file );
+                }
 	    }
 	    end_hash_scan( cup_scan_ptr );
 	}
@@ -238,24 +250,11 @@ void write_high_scores( void )
 
 bool_t get_sav_index( char* str, int *index )
 {
-    int sav_index;
-    sav_index = strlen(str) - 1; 
-    if (str[sav_index] != 'v') {
-	return False;
+    size_t len = strlen(str);
+    if ( len < 4 || strcmp(str + len - 4, ".sav") != 0 ) {
+        return False;
     }
-    sav_index--;
-    if (str[sav_index] != 'a') {
-	return False;
-    }
-    sav_index--;
-    if (str[sav_index] != 's') {
-	return False;
-    }
-    sav_index--;
-    if (str[sav_index] != '.') {
-	return False;
-    }
-    *index = sav_index;
+    *index = (int)(len - 4);
     return True;
 }
 
