@@ -21,6 +21,8 @@
 #include "lights.h"
 #include "gl_util.h"
 #include "tcl_util.h"
+#include "game_config.h"
+#include "visual_tuning.h"
 
 static light_t course_lights[NUM_COURSE_LIGHTS];
 
@@ -68,7 +70,17 @@ void setup_course_lighting()
 	}
 	glEnable( GL_LIGHT0 + i );
 
-	glLightfv( GL_LIGHT0 + i, GL_AMBIENT, course_lights[i].ambient );
+        if ( i == 0 && getparam_subtle_lighting() ) {
+            GLfloat ambient[4];
+            int channel;
+            for ( channel = 0; channel < 3; channel++ ) {
+                ambient[channel] = visual_tuned_ambient(course_lights[i].ambient[channel]);
+            }
+            ambient[3] = course_lights[i].ambient[3];
+            glLightfv( GL_LIGHT0 + i, GL_AMBIENT, ambient );
+        } else {
+            glLightfv( GL_LIGHT0 + i, GL_AMBIENT, course_lights[i].ambient );
+        }
 	glLightfv( GL_LIGHT0 + i, GL_DIFFUSE, course_lights[i].diffuse );
 	glLightfv( GL_LIGHT0 + i, GL_SPECULAR, course_lights[i].specular );
 	glLightfv( GL_LIGHT0 + i, GL_POSITION, course_lights[i].position );

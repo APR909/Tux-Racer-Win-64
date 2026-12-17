@@ -68,6 +68,8 @@ jobs:
           cd engine/build/windows-msys2
           gcc -std=c99 -Wall -Wextra ../../tests/options_logic_test.c -o options_logic_test.exe
           ./options_logic_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/visual_tuning_test.c -o visual_tuning_test.exe
+          ./visual_tuning_test.exe
           ./race_score_test.exe
           mkdir -p save-test/config
           cd save-test

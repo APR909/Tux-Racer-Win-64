@@ -398,6 +398,7 @@ struct params {
     struct param cva_hack;
     struct param use_sphere_display_list;
     struct param do_intro_animation;
+    struct param subtle_lighting;
     struct param mipmap_type; /* 0 = GL_NEAREST,
 				 1 = GL_LINEAR,
 				 2 = GL_NEAREST_MIPMAP_NEAREST,
@@ -488,8 +489,12 @@ void init_game_configuration()
 	"# If false, then the introductory animation sequence will be skipped." 
 	);
 
+    INIT_PARAM_BOOL(
+        subtle_lighting, True,
+        "# Gently brighten course ambient light; set false for original lighting." );
+
     INIT_PARAM_INT( 
-	mipmap_type, 3,
+	mipmap_type, 5,
 	"# [EXPERT] Allows you to control which type of texture\n"
 	"# interpolation/mipmapping is used when rendering textures.  The\n"
 	"# values correspond to the following OpenGL settings:\n"
@@ -744,6 +749,7 @@ FN_PARAM_INT( x_resolution )
 FN_PARAM_INT( y_resolution )
 FN_PARAM_BOOL( capture_mouse )
 FN_PARAM_BOOL( do_intro_animation )
+FN_PARAM_BOOL( subtle_lighting )
 FN_PARAM_INT( mipmap_type )
 FN_PARAM_BOOL( fullscreen )
 FN_PARAM_INT( bpp_mode )

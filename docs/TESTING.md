@@ -45,3 +45,19 @@ race. Check that the maximum time, minimum fish and score correspond to the
 selected race and difficulty, even when the regular status line shows a previous
 result. Practice mode does not have advancement requirements. Complete a race
 that meets all thresholds and verify that progression still works.
+
+## Source-build visual comparison (interactive Windows)
+
+Use separate clean folders and the same display settings, course, weather and
+camera to compare the original executable with the source build. Compare sunny,
+cloudy and night courses, looking for lost detail, clipped highlights, texture
+seams and performance issues. The source build gently increases the first course
+light's ambient RGB by 4%, clamped to 1; it leaves sky, fog, textures and light
+scripts untouched. Set `subtle_lighting` to `false` in the source build's
+`config/options.txt` to restore its unmodified course ambient lighting.
+
+Fresh source-build configurations default to `mipmap_type 5` (trilinear
+filtering), which smooths transitions between mip levels without replacing the
+original texture images. Existing configurations keep their saved value. Set
+`mipmap_type` to `3` to use the previous filtering, or to compare performance;
+restart after editing. These options do not alter the original executable.
