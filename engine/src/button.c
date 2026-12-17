@@ -578,6 +578,13 @@ void button_set_clicked_image( button_t *button, char *texture_binding,
   \date    Created:  2000-09-17
   \date    Modified: 2000-09-17
 */
+void button_set_label( button_t *button, char *label )
+{
+    check_assertion( button != NULL, "button is NULL" );
+    button->label = label;
+    ui_set_dirty();
+}
+
 void button_set_position( button_t *button, point2d_t pos )
 {
     check_assertion( button != NULL, "button is NULL" );

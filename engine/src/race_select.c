@@ -738,6 +738,27 @@ static void set_widget_positions_and_draw_decorations()
        or results in race if race completed. */
     draw_status_msg( x_org, y_org, box_width, box_height );
 
+    /* Always show the selected event race's thresholds, even when it is
+       locked or already completed (the status line above may show results). */
+    if (!g_game.practicing && cur_elem != NULL) {
+        race_data_t *selected = (race_data_t*)get_list_elem_data(cur_elem);
+        difficulty_level_t d = g_game.difficulty;
+        font_t *requirements_font;
+        if (selected && get_font_binding("race_requirements", &requirements_font)) {
+            int minutes, seconds, hundredths;
+            char requirements[128];
+            get_time_components(selected->time_req[d], &minutes, &seconds, &hundredths);
+            snprintf(requirements, sizeof(requirements),
+                     "Max time: %d:%02d.%02d  Fish: %d  Score: %d",
+                     minutes, seconds, hundredths, selected->herring_req[d], selected->score_req[d]);
+            glPushMatrix();
+            glTranslatef(x_org, y_org + 160, 0);
+            bind_font_texture(requirements_font);
+            draw_string(requirements_font, requirements);
+            glPopMatrix();
+        }
+    }
+
     /* Draw preview */
     if ( g_game.practicing ) {
 	list_elem_t elem;

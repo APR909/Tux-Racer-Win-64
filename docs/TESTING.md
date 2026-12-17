@@ -29,3 +29,19 @@ separate. Record Windows/driver versions and failures.
    test with audio disabled and a windowed configuration if diagnosing issues.
 
 These are manual checks, not assertions that the packaged binary passed them.
+
+## Source-build menu checks (interactive Windows)
+
+The source-build candidate has an Options button on its main menu. Test music
+and effects volume independently, return to the main menu and re-enter Options,
+then exit and restart to check persistence. In Options, M/S change music/sound,
+D changes display mode, R changes window size, and Escape or B goes back.
+Display mode and window-size changes take effect on the next launch; fullscreen
+uses the desktop resolution. If audio was disabled with `no_audio`, the menu
+cannot reopen the audio device and displays a warning.
+
+In an event cup, select an unlocked, a locked, and (once available) a completed
+race. Check that the maximum time, minimum fish and score correspond to the
+selected race and difficulty, even when the regular status line shows a previous
+result. Practice mode does not have advancement requirements. Complete a race
+that meets all thresholds and verify that progression still works.
