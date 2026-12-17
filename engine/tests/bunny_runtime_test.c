@@ -6,6 +6,8 @@
 #include "lights.h"
 #include "fog.h"
 #include "image.h"
+#include "course_load.h"
+#include "course_quad.h"
 
 game_data_t g_game;
 static int image_count;
@@ -69,7 +71,32 @@ int main(int argc, char **argv)
             return 1;
         }
     }
+    /* Exercise the real course decoder and quadtree setup, including the
+       increased static detail used by the remaster. No OpenGL context needed. */
+    register_course_load_tcl_callbacks(ip);
+    if (Tcl_Eval(ip, "tux_course_dim 90 480 55 470; tux_angle 25; "
+                     "tux_elev_scale 7; tux_elev elev.rgb; tux_terrain terrain.rgb") != TCL_OK) {
+        fprintf(stderr, "Course maps failed: %s\n", Tcl_GetStringResult(ip)); return 1;
+    }
+    {
+        int nx, ny, variant, step;
+        point_t view;
+        get_course_divisions(&nx, &ny);
+        if (nx != 90 || ny != 240) { fprintf(stderr, "Unexpected course dimensions\n"); return 1; }
+        g_game.race.course = "bunny_hill";
+        view.x = 45; view.y = 10; view.z = -3;
+        for (variant = 0; variant < 2; ++variant) {
+            setparam_bunny_hill_remaster(variant);
+            init_course_quadtree(get_course_elev_data(), nx, ny,
+                                 90.0 / (nx-1), -480.0 / (ny-1), view, 75.0);
+            for (step = 0; step < 12; ++step) {
+                view.z = -3.0 - step * 35.0;
+                update_course_quadtree(view, variant ? 112.5f : 75.0f);
+            }
+            reset_course_quadtree();
+        }
+    }
     Tcl_DeleteInterp(ip);
-    puts("Real Tcl light/fog callbacks and SGI image decoding passed (no GL)");
+    puts("Tcl, pilot image decoding and Bunny Hill quadtree initialization passed (no GL)");
     return 0;
 }
