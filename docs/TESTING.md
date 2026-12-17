@@ -34,7 +34,10 @@ These are manual checks, not assertions that the packaged binary passed them.
 
 The source-build candidate has an Options button on its main menu. Test music
 and effects volume independently, return to the main menu and re-enter Options,
-then exit and restart to check persistence. In Options, M/S change music/sound,
+then exit and restart to check persistence. Cycle each control from 0% through
+100% in 10% steps and back to 0%; an initially disabled channel starts at 10%.
+Check that previously saved non-preset volumes are retained until changed. In
+Options, M/S change music/sound,
 D changes display mode, R changes window size, and Escape or B goes back.
 Display mode and window-size changes take effect on the next launch; fullscreen
 uses the desktop resolution. If audio was disabled with `no_audio`, the menu

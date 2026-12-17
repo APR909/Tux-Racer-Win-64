@@ -61,8 +61,8 @@ void options_apply_pending_display_settings(void)
 
 static void update_option_labels(void)
 {
-    snprintf(music_label, sizeof(music_label), "Music: %d%%", (getparam_music_enabled() ? getparam_music_volume() : 0) * 100 / 128);
-    snprintf(sound_label, sizeof(sound_label), "Sound: %d%%", (getparam_sound_enabled() ? getparam_sound_volume() : 0) * 100 / 128);
+    snprintf(music_label, sizeof(music_label), "Music: %d%%", options_volume_percent(getparam_music_enabled() ? getparam_music_volume() : 0));
+    snprintf(sound_label, sizeof(sound_label), "Sound: %d%%", options_volume_percent(getparam_sound_enabled() ? getparam_sound_volume() : 0));
     snprintf(display_label, sizeof(display_label), "Display: %s*", pending_fullscreen ? "Fullscreen" : "Windowed");
     snprintf(resolution_label, sizeof(resolution_label), "Window: %d x %d*", pending_width, pending_height);
     button_set_label(music_btn, music_label);
@@ -97,8 +97,7 @@ static void options_back_cb(button_t *button, void *userdata) { (void)button; (v
 static void music_click_cb(button_t *button, void *userdata)
 {
     (void)button; (void)userdata;
-    if (getparam_music_enabled())
-        setparam_music_volume(options_next_volume(getparam_music_volume()));
+    setparam_music_volume(options_next_volume(getparam_music_enabled() ? getparam_music_volume() : 0));
     setparam_music_enabled(True);
     if (!is_music_playing()) play_music("start_screen");
     update_option_labels();
@@ -106,8 +105,7 @@ static void music_click_cb(button_t *button, void *userdata)
 static void sound_click_cb(button_t *button, void *userdata)
 {
     (void)button; (void)userdata;
-    if (getparam_sound_enabled())
-        setparam_sound_volume(options_next_volume(getparam_sound_volume()));
+    setparam_sound_volume(options_next_volume(getparam_sound_enabled() ? getparam_sound_volume() : 0));
     setparam_sound_enabled(True);
     update_option_labels();
 }
