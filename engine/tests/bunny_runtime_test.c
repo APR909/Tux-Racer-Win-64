@@ -8,6 +8,7 @@
 #include "image.h"
 #include "course_load.h"
 #include "course_quad.h"
+#include "textures.h"
 
 game_data_t g_game;
 static int image_count;
@@ -71,6 +72,8 @@ int main(int argc, char **argv)
             return 1;
         }
     }
+    /* The quadtree looks up terrain texture bindings during construction. */
+    init_textures();
     /* Exercise the real course decoder and quadtree setup, including the
        increased static detail used by the remaster. No OpenGL context needed. */
     fprintf(stderr, "MARK registering course callbacks\n"); fflush(stderr);
