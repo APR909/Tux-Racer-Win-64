@@ -2,44 +2,44 @@
 #
 # Procedure to get course name, author, and par time from course.tcl file.
 #
-proc get_course_info { } {
-    if [catch {open course.tcl r} fileId] {
-	puts stderr "Couldn't open course.tcl in [pwd]"
-	return {}
+# Metadata is data, not Tcl code. Accept a single Tcl list element (quoted,
+# braced, or bare) and never substitute commands or variables in it.
+proc get_course_info {} {
+    if {[catch {open course.tcl r} fileId]} {
+        puts stderr "Couldn't open course.tcl in [pwd]"
+        return {}
     }
 
     set name ""
     set author ""
-    set par_time ""
-
-    while {[gets $fileId line] >= 0} {
-	regexp {tux_course_name *([^;]*)} $line match name
-	regexp {tux_course_author *([^;]*)} $line match author
-	regexp {tux_par_time *([^;]*)} $line match par_time
-
-	if { $author != "" && $name != "" && $par_time != "" } {
-	    break;
-	}
+    set par_time "120.0"
+    set invalid 0
+    set read_failed [catch {
+        while {[gets $fileId line] >= 0} {
+            if {![regexp {^[[:space:]]*(tux_course_name|tux_course_author|tux_par_time)[[:space:]]+([^;]*)(;.*)?$} $line -> key value]} {
+                continue
+            }
+            set value [string trim $value]
+            if {[catch {llength $value} count] || $count != 1} {
+                set invalid 1
+                break
+            }
+            set value [lindex $value 0]
+            switch -- $key {
+                tux_course_name { set name $value }
+                tux_course_author { set author $value }
+                tux_par_time { set par_time $value }
+            }
+        }
+    } read_error]
+    set close_failed [catch {close $fileId} close_error]
+    if {$read_failed || $close_failed || $invalid || $name eq "" || $author eq "" ||
+        ![regexp {^[+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$} $par_time] ||
+        [catch {expr {double($par_time) > 0 && double($par_time) < Inf}} valid] || !$valid} {
+        puts stderr "Invalid course metadata in [pwd]/course.tcl; skipping course"
+        return {}
     }
-
-    if { $author == "" } {
-	set author "Unknown"
-    }
-
-    if { $name == "" } {
-	set name "Unknown"
-    }
-
-    if { $par_time == "" } {
-        set par_time 120.0
-    } 
-
-    # Remove quotes around strings, etc.; e.g. "Jasmin Patry" -> Jasmin Patry
-    eval "set name $name"
-    eval "set author $author"
-    eval "set par_time $par_time"
-
-    return [list $name $author $par_time];
+    return [list $name $author $par_time]
 }
 
 set cwd [pwd]
@@ -95,6 +95,9 @@ foreach course [glob -nocomplain *] {
 
     cd ..
 
+    if {[llength $course_info] != 3} {
+        continue
+    }
     set description "Contributed by: [lindex $course_info 1]"
     
     lappend contrib_course_list \

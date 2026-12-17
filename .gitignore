@@ -1,0 +1,4 @@
+# Runtime state written by the portable game
+/config/options.txt
+/config/*.sav
+/diagnostic_log.txt

@@ -1,0 +1,18 @@
+name: Package and script checks
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y tcl
+      - run: tclsh tests/course_metadata.tcl
+  windows-package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check a clean package
+        shell: pwsh
+        run: |
+          ./scripts/package.ps1 -Destination "$env:RUNNER_TEMP/Tux Racer package"
+          ./scripts/check-package.ps1 -Package "$env:RUNNER_TEMP/Tux Racer package"
