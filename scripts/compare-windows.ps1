@@ -33,4 +33,5 @@ if ($a.Machine -ne '0x8664' -or $b.Machine -ne '0x8664' -or $a.PEFormat -ne '0x0
     'Different hashes do not by themselves prove functional differences.'
     'Toolchains, linker timestamps, paths, flags, and source revisions can all affect the result.'
 ) | Set-Content -LiteralPath $Output -Encoding UTF8
+Write-Output "::notice title=Executable comparison::Original SHA-256: $($a.SHA256); candidate SHA-256: $($b.SHA256); identical: $($a.SHA256 -eq $b.SHA256). Architecture: x64 PE32+. Not a gameplay test."
 Get-Content -LiteralPath $Output
