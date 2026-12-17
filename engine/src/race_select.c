@@ -36,6 +36,7 @@
 #include "course_mgr.h"
 #include "textarea.h"
 #include "save.h"
+#include "race_status.h"
 #include "game_logic_util.h"
 #include "ui_snow.h"
 #include "joystick.h"
@@ -487,6 +488,14 @@ void draw_status_msg( int x_org, int y_org, int box_width, int box_height )
 		herring = g_game.race.herring_req[d];
 		score = g_game.race.score_req[d];
 	    }
+        } else if ( get_incomplete_race_result(
+                        is_current_race_first_incomplete(), plyr->lives,
+                        plyr->name, g_game.current_event, g_game.current_cup,
+                        ((race_data_t*)get_list_elem_data(cur_elem))->name,
+                        g_game.difficulty, &time, &herring, &score ) ) {
+            /* A finished attempt can have a result without meeting the
+               thresholds. Show it rather than hiding it behind requirements. */
+            msg = "Saved result:";
 	} else if ( plyr->lives <= 0 ) {
 	    msg = "You don't have any lives left.";
 	    draw_stats = False;

@@ -3,6 +3,7 @@
 #define get_config_dir_name test_get_config_dir_name
 #include "../src/save.c"
 #undef get_config_dir_name
+#include "../src/race_status.h"
 
 game_data_t g_game;
 int test_get_config_dir_name(char *buff, int len) {
@@ -48,6 +49,18 @@ int main(int argc, char **argv) {
             time != 27.5 || fish != 23 || score != 0x1a0d0a ||
             !get_last_completed_cup("player", "Event", DIFFICULTY_LEVEL_EASY, &cup) || strcmp(cup, "Cup")) {
             fprintf(stderr, "Saved race or cup did not survive restart\n");
+            return 1;
+        }
+        if (!get_incomplete_race_result(True, 3, "player", "Event", "Cup", "Race",
+                                        DIFFICULTY_LEVEL_EASY, &time, &fish, &score) ||
+            time != 27.5 || fish != 23 || score != 0x1a0d0a ||
+            get_incomplete_race_result(False, 3, "player", "Event", "Cup", "Race",
+                                       DIFFICULTY_LEVEL_EASY, &time, &fish, &score) ||
+            get_incomplete_race_result(True, 3, "player", "Event", "Cup", "Other",
+                                       DIFFICULTY_LEVEL_EASY, &time, &fish, &score) ||
+            !get_incomplete_race_result(False, 0, "player", "Event", "Cup", "Race",
+                                        DIFFICULTY_LEVEL_EASY, &time, &fish, &score)) {
+            fprintf(stderr, "Incomplete race result visibility failed\n");
             return 1;
         }
         puts("Race score and cup progress survived restart");

@@ -61,3 +61,16 @@ filtering), which smooths transitions between mip levels without replacing the
 original texture images. Existing configurations keep their saved value. Set
 `mipmap_type` to `3` to use the previous filtering, or to compare performance;
 restart after editing. These options do not alter the original executable.
+
+## Race result visibility (interactive Windows)
+
+In an event cup, finish (do not abort) the first race without meeting at
+least one requirement. Note the score on Race Over; after continuing, the
+selected race should show `Saved result` with the same time, fish and score,
+while its advancement thresholds remain on the separate requirements line.
+This does not mark the race as won. Exit normally, relaunch and return to the
+same player, event, cup and difficulty; the result should still be visible.
+Also win a race and select the previous race to inspect its result, and check
+practice mode. Completing an event race selects the next race automatically.
+Record whether any discrepancy occurs on Race Over, immediately after
+continuing, or only after restarting, along with the mode and race details.
