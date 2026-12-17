@@ -60,7 +60,7 @@ jobs:
         run: |
           cd engine
           set -o pipefail
-          cmake --build --preset windows-msys2 2>&1 | tee build/compile.log || { echo "::error::Compile failed: $(tail -c 2000 build/compile.log | tr '\n' ' ')"; exit 1; }
+          cmake --build --preset windows-msys2 2>&1 | tee build/compile.log || { echo "::error::Compile failed: $(grep -iE "fatal error:|error:|ninja:|FAILED:" build/compile.log | tail -n 12 | tr '\n' ' ')"; exit 1; }
       - name: Stage comparison package and inspect imports
         shell: msys2 {0}
         run: |
