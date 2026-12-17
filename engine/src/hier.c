@@ -364,7 +364,9 @@ create_sphere_node( char *parent_name, char *child_name, scalar_t resolution )
     node->param.sphere.divisions = min( 
 	MAX_SPHERE_DIVISIONS, max( 
 	    MIN_SPHERE_DIVISIONS, 
-	    ROUND_TO_NEAREST( getparam_tux_sphere_divisions() * resolution ) 
+	    ROUND_TO_NEAREST( (getparam_realistic_models() ?
+                max(12, getparam_tux_sphere_divisions()) :
+                getparam_tux_sphere_divisions()) * resolution )
 	    ) );
 
     return NULL;

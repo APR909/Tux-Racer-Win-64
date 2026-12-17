@@ -54,3 +54,22 @@ for name, direction in faces.items():
             x = 2*(col + 0.5)/SIZE - 1
             out[col, row] = sample(direction(x, y))
     image.save(OUT / f"sky_{name}.rgb", format="SGI", compression="raw")
+
+# Key the generated magenta backdrop to RGBA, with partial alpha at foliage
+# edges. Tree dimensions and collision geometry remain supplied by the course.
+source = Image.open(SOURCE / "bunny_fir.png").convert("RGB")
+rgba = Image.new("RGBA", source.size)
+source_px, target_px = source.load(), rgba.load()
+for row in range(source.height):
+    for col in range(source.width):
+        r, g, b = source_px[col, row]
+        key = max(0, min(255, (min(r, b) - g - 20) * 255 // 215))
+        a = 255 - key
+        if a == 0:
+            target_px[col, row] = (0, 0, 0, 0)
+        else:
+            # Neutralize pink spill on partially transparent edges.
+            spill = key * max(0, min(r, b) - g) // 255
+            target_px[col, row] = (max(0, r-spill), g, max(0, b-spill), a)
+rgba = rgba.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
+rgba.save(OUT / "tree_fir.rgb", format="SGI", compression="raw")

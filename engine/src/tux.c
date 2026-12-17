@@ -179,14 +179,22 @@ void load_tux()
 	*/
     } 
 
-    if ( Tcl_EvalFile( g_game.tcl_interp, "tux.tcl") == TCL_ERROR ) {
-        handle_error( 1, "error evalating %s/tux.tcl: %s\n"
-		      "Please check the value of `data_dir' in ~/.tuxracer/options "
-		      "and make sure it\npoints to the location of the "
-		      "latest version of the tuxracer-data files.", 
-		      getparam_data_dir(), 
-		      Tcl_GetStringResult( g_game.tcl_interp ) );
-    } 
+    {
+        const char *model_script = "tux.tcl";
+        if ( getparam_realistic_models() ) {
+            FILE *model = fopen("remaster/tux.tcl", "rb");
+            if (model != NULL) {
+                fclose(model);
+                model_script = "remaster/tux.tcl";
+            } else {
+                print_warning(IMPORTANT_WARNING, "Remastered Tux model missing; using original script");
+            }
+        }
+        if ( Tcl_EvalFile(g_game.tcl_interp, model_script) == TCL_ERROR ) {
+            handle_error(1, "Error evaluating %s/%s: %s", getparam_data_dir(),
+                         model_script, Tcl_GetStringResult(g_game.tcl_interp));
+        }
+    }
 
     check_assertion( !Tcl_InterpDeleted( g_game.tcl_interp ),
 		     "Tcl interpreter deleted" );

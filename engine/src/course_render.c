@@ -428,6 +428,9 @@ void draw_trees()
 
     int tree_type = -1;
     char *tree_name = 0;
+    bool_t realistic_trees = g_game.race.course != NULL &&
+        strcmp(g_game.race.course, "bunny_hill") == 0 &&
+        getparam_bunny_hill_remaster() && getparam_realistic_models();
 
     item_t    *itemLocs;
     int       numItems;
@@ -503,6 +506,20 @@ void draw_trees()
 	    glVertex3f( 0.0, treeHeight, treeRadius );
 	    glTexCoord2f( 0., 1. );
 	    glVertex3f( 0.0, treeHeight, -treeRadius );
+
+            /* Extra crossed planes provide fuller nearby evergreens in the
+               Bunny Hill pilot. Collision meshes and other courses are unchanged. */
+            if (realistic_trees && tree_name != NULL && strcmp(tree_name, "tree1") == 0) {
+                scalar_t r = treeRadius * 0.70710678;
+                glTexCoord2f(0., 0.); glVertex3f(-r, 0., -r);
+                glTexCoord2f(1., 0.); glVertex3f( r, 0.,  r);
+                glTexCoord2f(1., 1.); glVertex3f( r, treeHeight, r);
+                glTexCoord2f(0., 1.); glVertex3f(-r, treeHeight, -r);
+                glTexCoord2f(0., 0.); glVertex3f(-r, 0., r);
+                glTexCoord2f(1., 0.); glVertex3f( r, 0., -r);
+                glTexCoord2f(1., 1.); glVertex3f( r, treeHeight, -r);
+                glTexCoord2f(0., 1.); glVertex3f(-r, treeHeight, r);
+            }
 	}
 
         glEnd();

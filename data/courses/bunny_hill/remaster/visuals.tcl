@@ -7,6 +7,13 @@ if {[file isfile remaster/ice.rgb]} {
     tux_ice_tex remaster/ice.rgb
 }
 
+# Replace only the evergreen's appearance; tree placement and collision remain
+# the same. Other tree and shrub types keep their original textures.
+if {[tux_get_param realistic_models] && [file isfile remaster/tree_fir.rgb]} {
+    tux_load_texture bunny_fir remaster/tree_fir.rgb 0
+    tux_bind_texture tree1 bunny_fir
+}
+
 # This mountain panorama is a daytime sky. Keep the original cloudy/night sky
 # and lighting rather than displaying a bright daytime scene at night.
 if {[tux_get_race_conditions] eq "sunny"} {

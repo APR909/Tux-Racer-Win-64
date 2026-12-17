@@ -8,6 +8,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y tcl
       - run: tclsh tests/course_metadata.tcl
       - run: tclsh tests/bunny_visuals.tcl
+      - run: tclsh tests/tux_model.tcl
       - run: python3 tests/check_assets.py
   windows-package:
     runs-on: windows-latest

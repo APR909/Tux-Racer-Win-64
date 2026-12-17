@@ -44,3 +44,29 @@ repeat; the panorama is bilinearly projected into the orientation used by the
 existing renderer. Pillow versions may produce minor pixel differences.
 Review image provenance and distribution requirements along with the existing
 third-party questions in `THIRD_PARTY.md` before publishing a release.
+
+## Experimental models
+
+The source build also enables `realistic_models` by default. Tux uses an
+alternative scene-graph script, with revised materials and a
+minimum of 12 base sphere divisions (instead of the original 6). It retains
+the original geometry transforms, collision shapes and animation joints; this is still a stylized, untextured model made
+of spheres, not a new photorealistic character mesh. The option affects Tux
+throughout the source build, because the character is loaded once at startup.
+
+In Bunny Hill only, the evergreen uses an AI-generated RGBA tree sprite and
+additional crossed planes when nearby. It is not a fully volumetric tree mesh.
+Other types of trees and shrubs remain original. Positions, dimensions and
+collision polyhedra are unchanged. Test for sprite halos, geometry popping,
+transparent sorting, shadow appearance and performance, especially on older
+hardware. To return to the original Tux script and normal tree geometry, set
+`set realistic_models false` in the source build's `config/options.txt` and
+restart. Set `bunny_hill_remaster false` too to restore the original Bunny Hill
+visual profile. Existing `tux_sphere_divisions` is respected when models are
+disabled; when enabled it is treated as a minimum of 12.
+
+The evergreen source image is `artwork/bunny_fir.png`. The asset generation
+script keys its magenta background and writes `tree_fir.rgb`. It uses the same
+Pillow dependency as the terrain and sky asset generation. Automated tests
+check alpha and the Tux hierarchy/joint commands; they do not validate animation
+appearance or graphical performance.

@@ -49,6 +49,18 @@ for name in ("snow", "ice", "sky_front", "sky_back", "sky_left", "sky_right", "s
 
 if errors:
     raise SystemExit("\n".join(errors))
+# The evergreen sprite must be a valid RGBA image with both opaque and
+# transparent pixels so alpha-tested vegetation works with the legacy loader.
+path = data / "courses" / "bunny_hill" / "remaster" / "tree_fir.rgb"
+if not path.is_file():
+    raise SystemExit("Missing remastered evergreen sprite")
+raw = path.read_bytes()
+if len(raw) != 512 + 512 * 512 * 4 or struct.unpack(">HBBHHHH", raw[:12]) != (474, 0, 1, 3, 512, 512, 4):
+    raise SystemExit("Invalid remastered evergreen SGI texture")
+alpha = raw[512 + 3 * 512 * 512:]
+if 0 not in alpha or 255 not in alpha:
+    raise SystemExit("Evergreen sprite is missing transparent or opaque pixels")
+
 # Verify generated terrain textures repeat at their opposing boundaries.
 for name in ("snow", "ice"):
     raw = (data / "courses" / "bunny_hill" / "remaster" / (name + ".rgb")).read_bytes()[512:]
