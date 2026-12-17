@@ -1,0 +1,83 @@
+cmake_minimum_required(VERSION 3.24)
+project(tuxracer-modern VERSION 0.1.9 LANGUAGES C CXX)
+
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+option(TUXRACER_WARNINGS "Enable useful compiler warnings" ON)
+option(TUXRACER_WINDOWS_CONSOLE "Keep a console window attached to the game on Windows (useful for debugging)" OFF)
+option(TUXRACER_MODS "Compile the mods/ overlay (see docs/MODDING.md)" ON)
+
+find_package(OpenGL REQUIRED)
+find_package(SDL2 REQUIRED CONFIG)
+find_package(SDL2_mixer REQUIRED CONFIG)
+
+# Only the Tcl core is needed - the game never uses Tk. Stock FindTCL demands
+# Tk as well, which fails on MSYS2 and in cross-builds (see cmake/FindTclCore.cmake).
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+find_package(TclCore REQUIRED)
+
+configure_file(cmake/config.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/config.h @ONLY)
+file(GLOB TUXRACER_C_SOURCES CONFIGURE_DEPENDS src/*.c)
+file(GLOB TUXRACER_CXX_SOURCES CONFIGURE_DEPENDS src/*.cpp)
+add_executable(tuxracer ${TUXRACER_C_SOURCES} ${TUXRACER_CXX_SOURCES})
+
+target_compile_definitions(tuxracer PRIVATE HAVE_CONFIG_H=1)
+target_include_directories(tuxracer PRIVATE
+    ${CMAKE_CURRENT_BINARY_DIR}/generated
+    ${TCL_INCLUDE_PATH}
+)
+
+# --- mod overlay ------------------------------------------------------------
+# Everything under mods/ is our own code and is kept separate from src/.
+# mods/mods.c (the registry) is always compiled, because the hook calls in
+# src/main.c and src/loop.c link against it; with TUXRACER_MODS=OFF it simply
+# has no mods to dispatch to, which makes every hook a cheap no-op.
+if(TUXRACER_MODS)
+    file(GLOB TUXRACER_MOD_SOURCES CONFIGURE_DEPENDS mods/*.c)
+    target_compile_definitions(tuxracer PRIVATE TUXRACER_MODS_ENABLED=1)
+    message(STATUS "Tux Racer mods: ON - ${TUXRACER_MOD_SOURCES}")
+else()
+    set(TUXRACER_MOD_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/mods/mods.c")
+    message(STATUS "Tux Racer mods: OFF - hooks present but no mods compiled in")
+endif()
+target_sources(tuxracer PRIVATE ${TUXRACER_MOD_SOURCES})
+target_include_directories(tuxracer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/mods)
+
+target_link_libraries(tuxracer PRIVATE
+    OpenGL::GL
+    TuxRacer::TclCore
+    SDL2::SDL2
+    SDL2_mixer::SDL2_mixer
+)
+
+if(APPLE)
+    target_compile_definitions(tuxracer PRIVATE GL_SILENCE_DEPRECATION=1)
+    target_link_libraries(tuxracer PRIVATE OpenGL::GLU)
+elseif(WIN32)
+    target_link_libraries(tuxracer PRIVATE OpenGL::GLU)
+    # SDL2 redirects main() to SDL_main on Windows; SDL2main provides the
+    # real WinMain/console entry point.
+    target_link_libraries(tuxracer PRIVATE SDL2::SDL2main)
+    if(NOT TUXRACER_WINDOWS_CONSOLE)
+        set_target_properties(tuxracer PROPERTIES WIN32_EXECUTABLE TRUE)
+    endif()
+else()
+    target_link_libraries(tuxracer PRIVATE OpenGL::GLU m)
+endif()
+
+if(TUXRACER_WARNINGS)
+    if(MSVC)
+        target_compile_options(tuxracer PRIVATE /W3)
+    else()
+        target_compile_options(tuxracer PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
+    endif()
+endif()
+
+# During development, running from the build tree uses this copied data directory.
+add_custom_command(TARGET tuxracer POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/data
+            $<TARGET_FILE_DIR:tuxracer>/data)
