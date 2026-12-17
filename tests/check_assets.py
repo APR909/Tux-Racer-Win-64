@@ -37,7 +37,7 @@ for course in courses:
 
 # The optional Bunny Hill profile uses uncompressed 8-bit, three-channel SGI
 # images supported by the engine's image loader. Check headers and payloads.
-for name in ("snow", "ice"):
+for name in ("snow", "ice", "sky_front", "sky_back", "sky_left", "sky_right", "sky_top", "sky_bottom"):
     path = data / "courses" / "bunny_hill" / "remaster" / (name + ".rgb")
     if not path.is_file():
         errors.append(f"Bunny Hill visual profile missing {path.name}")
@@ -49,4 +49,12 @@ for name in ("snow", "ice"):
 
 if errors:
     raise SystemExit("\n".join(errors))
+# Verify generated terrain textures repeat at their opposing boundaries.
+for name in ("snow", "ice"):
+    raw = (data / "courses" / "bunny_hill" / "remaster" / (name + ".rgb")).read_bytes()[512:]
+    size = 512
+    for plane in range(3):
+        layer = raw[plane * size * size:(plane + 1) * size * size]
+        if layer[:size] != layer[-size:] or any(layer[y*size] != layer[y*size+size-1] for y in range(size)):
+            raise SystemExit(f"Bunny Hill texture edges do not tile: {name}")
 print("Static startup and course asset checks passed (dynamic paths not checked).")
