@@ -399,6 +399,7 @@ struct params {
     struct param use_sphere_display_list;
     struct param do_intro_animation;
     struct param subtle_lighting;
+    struct param bunny_hill_remaster;
     struct param mipmap_type; /* 0 = GL_NEAREST,
 				 1 = GL_LINEAR,
 				 2 = GL_NEAREST_MIPMAP_NEAREST,
@@ -492,6 +493,10 @@ void init_game_configuration()
     INIT_PARAM_BOOL(
         subtle_lighting, True,
         "# Gently brighten course ambient light; set false for original lighting." );
+
+    INIT_PARAM_BOOL(
+        bunny_hill_remaster, True,
+        "# Use the experimental Bunny Hill textures and sunny lighting." );
 
     INIT_PARAM_INT( 
 	mipmap_type, 5,
@@ -750,6 +755,7 @@ FN_PARAM_INT( y_resolution )
 FN_PARAM_BOOL( capture_mouse )
 FN_PARAM_BOOL( do_intro_animation )
 FN_PARAM_BOOL( subtle_lighting )
+FN_PARAM_BOOL( bunny_hill_remaster )
 FN_PARAM_INT( mipmap_type )
 FN_PARAM_BOOL( fullscreen )
 FN_PARAM_INT( bpp_mode )

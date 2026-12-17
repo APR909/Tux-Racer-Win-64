@@ -351,6 +351,21 @@ void load_course( char *course )
 		      buff, Tcl_GetStringResult( g_game.tcl_interp ) );
     } 
 
+    /* Optional visual-only pilot. The original course script and shared
+       resources remain unchanged; other courses never execute this script. */
+    if ( strcmp(course, "bunny_hill") == 0 && getparam_bunny_hill_remaster() ) {
+        FILE *visual_script = fopen("remaster/visuals.tcl", "rb");
+        if (visual_script != NULL) {
+            fclose(visual_script);
+            if ( Tcl_EvalFile(g_game.tcl_interp, "remaster/visuals.tcl") == TCL_ERROR ) {
+                handle_error(1, "Error evaluating Bunny Hill visual profile: %s",
+                             Tcl_GetStringResult(g_game.tcl_interp));
+            }
+        } else {
+            print_warning(IMPORTANT_WARNING, "Bunny Hill visual profile missing; using original assets");
+        }
+    }
+
     if ( chdir( cwd ) != 0 ) {
 	handle_system_error( 1, "Couldn't chdir to %s", cwd );
     } 

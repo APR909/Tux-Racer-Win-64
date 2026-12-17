@@ -1,6 +1,7 @@
 """Check statically referenced packaged assets; dynamic Tcl paths need runtime testing."""
 from pathlib import Path
 import re
+import struct
 
 root = Path(__file__).resolve().parents[1]
 data = root / "data"
@@ -33,6 +34,18 @@ for course in courses:
             errors.append(f"{course.relative_to(root)}: {command} missing {filename}")
     if not (course.parent / "trees.rgb").is_file():
         errors.append(f"{course.relative_to(root)}: missing trees.rgb")
+
+# The optional Bunny Hill profile uses uncompressed 8-bit, three-channel SGI
+# images supported by the engine's image loader. Check headers and payloads.
+for name in ("snow", "ice"):
+    path = data / "courses" / "bunny_hill" / "remaster" / (name + ".rgb")
+    if not path.is_file():
+        errors.append(f"Bunny Hill visual profile missing {path.name}")
+        continue
+    raw = path.read_bytes()
+    expected = (474, 0, 1, 3, 512, 512, 3)
+    if len(raw) != 512 + 512 * 512 * 3 or struct.unpack(">HBBHHHH", raw[:12]) != expected:
+        errors.append(f"Invalid Bunny Hill SGI texture: {path}")
 
 if errors:
     raise SystemExit("\n".join(errors))

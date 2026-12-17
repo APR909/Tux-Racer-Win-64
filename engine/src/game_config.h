@@ -75,6 +75,7 @@ PROTO_PARAM_BOOL( capture_mouse );
 
 PROTO_PARAM_BOOL( do_intro_animation );
 PROTO_PARAM_BOOL( subtle_lighting );
+PROTO_PARAM_BOOL( bunny_hill_remaster );
 
 PROTO_PARAM_INT( mipmap_type );
 
