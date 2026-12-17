@@ -1,7 +1,10 @@
 # Testing
 
-CI runs `tclsh tests/course_metadata.tcl` on Linux and builds and structurally
-checks a clean package on Windows. The latter verifies expected files, a 64-bit
+CI runs `tclsh tests/course_metadata.tcl` and `python3 tests/check_assets.py`
+on Linux and builds and structurally checks a clean package on Windows. A
+Windows fixture also checks that local settings and saves do not enter the
+package. The asset check covers literal startup loads and course maps, not
+dynamic Tcl paths. The latter verifies expected files, a 64-bit
 PE header and absence of saves; it does not launch the game or validate every
 asset and DLL dependency. The Tcl test checks bundled contributed-course
 metadata, invalid inputs, no command substitution and file-handle closure.

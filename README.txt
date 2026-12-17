@@ -1,23 +1,42 @@
-Tux Racer (tuxracer-modern) - 64-bit Windows build
-==================================================
+TUX RACER - WINDOWS 64-BIT
+==========================
 
-Extract the entire clean package to a writable folder, then run tuxracer.exe.
-Requires 64-bit Windows 10 or later with a working OpenGL driver.
+GET RACING
+Extract the entire package to a writable folder, such as a folder in Documents.
+Keep tuxracer.exe, the DLLs, data, and config together. Double-click
+tuxracer.exe to play. Requires Windows 10 or later (64-bit) and a working
+OpenGL driver. Do not run directly from a ZIP or a protected folder.
+
+DEFAULT CONTROLS
+Steer: Left/Right or J/L        Paddle/flap: Up or I
+Brake: Down, Space or K         Jump: E
+Trick modifier: D               Reset position: Backspace
+Pause: P                        Quit race: Escape or Q
+Cameras: 1 follow, 2 behind, 3 above      Screenshot: =
+
+SAVES AND SETTINGS
 The game stores settings in config\options.txt and player progress in
-config\*.sav beside the executable. Back up those files before replacing the
+config\*.sav beside the executable. Back up both before replacing or moving the
 folder. To reset settings, close the game and replace config\options.txt with
-the default from a fresh package. Avoid protected or read-only locations.
+the copy from a fresh clean package. This does not reset saves. You can edit
+key bindings in options.txt while the game is closed; keep a backup first.
 
-For a clean release package from a checkout, in PowerShell run:
-  ./scripts/package.ps1 -Destination "C:\path\to\new Tux Racer folder"
-The destination must not already exist. The script copies the tracked defaults
-from config/options.default.txt, never the local settings or player saves.
-See docs/TESTING.md for checks and manual Windows smoke tests.
+TROUBLESHOOTING
+- Missing DLL or data: extract the whole package and preserve its structure.
+- Blank screen: back up config\options.txt, set fullscreen to false and try
+  x_resolution 640 and y_resolution 480. Restart; update the OpenGL driver.
+- No sound: check Windows volume/output. In config\options.txt, check no_audio
+  is false and sound_enabled and music_enabled are true. For audio-related
+  startup trouble, try setting no_audio to true and restarting.
+- Settings or progress not saved: use a writable extracted folder, not a ZIP
+  or protected directory. Back up saves before copying them elsewhere.
+- To report a problem, include Windows and graphics driver versions and steps
+  to reproduce. Set write_diagnostic_log to true while the game is closed, run
+  it to reproduce the issue, and attach diagnostic_log.txt if generated after
+  reviewing it for private information.
 
-Source and build provenance, and remaining release blockers, are documented in
-docs/BUILDING.md and docs/THIRD_PARTY.md. The exact source used for the
-included executable and dependency versions are not currently established.
-
+For packaging, source provenance and testing, see docs\BUILDING.md and
+docs\TESTING.md. The exact executable source and dependency versions are not
+currently established; see docs\THIRD_PARTY.md for outstanding license review.
 Tux Racer (C) 1999-2001 Jasmin F. Patry and the Tux Racer team. This build
-identifies itself as coming from tuxracer-modern. See COPYING for the game
-license and docs/THIRD_PARTY.md for the dependency notice inventory.
+identifies itself as coming from tuxracer-modern. See COPYING for the game license.

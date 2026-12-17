@@ -7,6 +7,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y tcl
       - run: tclsh tests/course_metadata.tcl
+      - run: python3 tests/check_assets.py
   windows-package:
     runs-on: windows-latest
     steps:
@@ -16,3 +17,4 @@ jobs:
         run: |
           ./scripts/package.ps1 -Destination "$env:RUNNER_TEMP/Tux Racer package"
           ./scripts/check-package.ps1 -Package "$env:RUNNER_TEMP/Tux Racer package"
+          ./tests/package-state.ps1
