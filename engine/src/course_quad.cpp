@@ -2,6 +2,7 @@
 #include "tuxracer.h"
 #include "course_load.h"
 #include "quadtree.hpp"
+#include "bunny_visual_detail.h"
 
 #define CULL_DETAIL_FACTOR 25
 
@@ -93,7 +94,10 @@ extern "C" void init_course_quadtree( scalar_t *elevation, int nx, int nz,
     print_debug( DEBUG_QUADTREE, 
 		 "Culling unnecessary nodes (detail factor = %d)...\n",
 		 CULL_DETAIL_FACTOR);
-    root->StaticCullData(root_corner_data, CULL_DETAIL_FACTOR);
+    bool bunny_visuals = g_game.race.course != NULL &&
+        strcmp(g_game.race.course, "bunny_hill") == 0 && getparam_bunny_hill_remaster();
+    root->StaticCullData(root_corner_data, bunny_visuals ? 60.0f : CULL_DETAIL_FACTOR);
+    detail = bunny_visual_detail(detail, bunny_visuals);
 
     // Post-cull debug info.
     print_debug( DEBUG_QUADTREE, "nodes = %d\n", root->CountNodes());

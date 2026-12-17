@@ -34,6 +34,7 @@
 #include "part_sys.h"
 #include "screenshot.h"
 #include "fog.h"
+#include "snowfall.h"
 #include "viewfrustum.h"
 #include "track_marks.h"
 #include "hud.h"
@@ -416,6 +417,11 @@ void racing_loop( scalar_t time_step )
 
     draw_tux();
     draw_tux_shadow();
+
+    if (g_game.race.course != NULL && strcmp(g_game.race.course, "bunny_hill") == 0 &&
+        getparam_bunny_hill_remaster() && getparam_bunny_snowfall()) {
+        draw_bunny_snowfall(plyr, g_game.time);
+    }
 
     draw_hud( plyr );
 

@@ -400,6 +400,7 @@ struct params {
     struct param do_intro_animation;
     struct param subtle_lighting;
     struct param bunny_hill_remaster;
+    struct param bunny_snowfall;
     struct param realistic_models;
     struct param mipmap_type; /* 0 = GL_NEAREST,
 				 1 = GL_LINEAR,
@@ -498,6 +499,10 @@ void init_game_configuration()
     INIT_PARAM_BOOL(
         bunny_hill_remaster, True,
         "# Use the experimental Bunny Hill textures and sunny lighting." );
+
+    INIT_PARAM_BOOL(
+        bunny_snowfall, True,
+        "# Show visual snowfall in the Bunny Hill remaster during races." );
 
     INIT_PARAM_BOOL(
         realistic_models, True,
@@ -761,6 +766,7 @@ FN_PARAM_BOOL( capture_mouse )
 FN_PARAM_BOOL( do_intro_animation )
 FN_PARAM_BOOL( subtle_lighting )
 FN_PARAM_BOOL( bunny_hill_remaster )
+FN_PARAM_BOOL( bunny_snowfall )
 FN_PARAM_BOOL( realistic_models )
 FN_PARAM_INT( mipmap_type )
 FN_PARAM_BOOL( fullscreen )

@@ -30,6 +30,7 @@
 #include "course_quad.h"
 #include "viewfrustum.h"
 #include "track_marks.h"
+#include "bunny_visual_detail.h"
 
 /* 
  *  Constants 
@@ -295,7 +296,9 @@ void render_course()
     glTexEnvf( GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE );
     set_material( white, black, 1.0 );
     
-    update_course_quadtree( eye_pt, getparam_course_detail_level() );
+    update_course_quadtree( eye_pt, bunny_visual_detail(getparam_course_detail_level(),
+        g_game.race.course != NULL && strcmp(g_game.race.course, "bunny_hill") == 0 &&
+        getparam_bunny_hill_remaster()) );
 
     render_course_quadtree( );
 

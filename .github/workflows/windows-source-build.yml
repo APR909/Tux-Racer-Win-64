@@ -72,6 +72,8 @@ jobs:
           ./visual_tuning_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/race_layout_test.c -o race_layout_test.exe
           ./race_layout_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/bunny_effects_test.c -lm -o bunny_effects_test.exe
+          ./bunny_effects_test.exe
           ./race_score_test.exe
           mkdir -p save-test/config
           cd save-test

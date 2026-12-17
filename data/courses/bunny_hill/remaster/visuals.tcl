@@ -18,7 +18,12 @@ if {[tux_get_param realistic_models] && [file isfile remaster/tree_fir.rgb]} {
 # and lighting rather than displaying a bright daytime scene at night.
 if {[tux_get_race_conditions] eq "sunny"} {
     tux_course_light 0 -ambient {0.53 0.58 0.66 1.0} -diffuse {1.0 0.95 0.87 1.0}
-    tux_fog -colour {0.86 0.91 0.96 1.0}
+    # Start the atmospheric haze beyond the near part of the track. Respect
+    # the user's clip distance, even when it is less than 25 metres.
+    set bunny_clip [tux_get_param forward_clip_distance]
+    set bunny_fog_start [expr {max(0.0, min(25.0, $bunny_clip * 0.33))}]
+    tux_fog -on -mode linear -start $bunny_fog_start -end $bunny_clip -colour {0.86 0.91 0.96 1.0}
+    unset bunny_clip bunny_fog_start
     set bunny_faces {front back left right top bottom}
     set bunny_sky_available 1
     foreach face $bunny_faces {
