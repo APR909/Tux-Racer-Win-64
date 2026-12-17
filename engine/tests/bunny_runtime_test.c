@@ -1,0 +1,75 @@
+/* Headless integration: real Tcl config/light/fog callbacks and SGI decoder.
+   GL texture upload/drawing remains untested; callbacks below replace it. */
+#define SDL_MAIN_HANDLED
+#include "tuxracer.h"
+#include "game_config.h"
+#include "lights.h"
+#include "fog.h"
+#include "image.h"
+
+game_data_t g_game;
+static int image_count;
+
+static int load_image_cb(ClientData unused, Tcl_Interp *ip, int argc, const char **argv)
+{
+    const char *path;
+    IMAGE *image;
+    (void)unused;
+    if (argc == 2) path = argv[1];
+    else if (argc == 4) path = argv[2];
+    else { Tcl_SetResult(ip, "unexpected image command arguments", TCL_STATIC); return TCL_ERROR; }
+    image = ImageLoad((char *)path);
+    if (!image || image->sizeX != 512 || image->sizeY != 512 ||
+        (image->sizeZ != 3 && image->sizeZ != 4)) {
+        Tcl_AppendResult(ip, "Cannot decode pilot image: ", path, NULL);
+        if (image) { free(image->data); free(image); }
+        return TCL_ERROR;
+    }
+    image_count++;
+    free(image->data);
+    free(image);
+    return TCL_OK;
+}
+static int bind_cb(ClientData unused, Tcl_Interp *ip, int argc, const char **argv)
+{
+    (void)unused; (void)argv;
+    if (argc != 3) { Tcl_SetResult(ip, "invalid binding", TCL_STATIC); return TCL_ERROR; }
+    return TCL_OK;
+}
+int main(int argc, char **argv)
+{
+    Tcl_Interp *ip;
+    const char *weather[] = {"sunny", "cloudy", "night"};
+    int i;
+    (void)argc;
+    Tcl_FindExecutable(argv[0]);
+    ip = Tcl_CreateInterp();
+    g_game.tcl_interp = ip;
+    if (Tcl_Init(ip) != TCL_OK) { fprintf(stderr, "Tcl_Init: %s\n", Tcl_GetStringResult(ip)); return 1; }
+    init_game_configuration();
+    register_game_config_callbacks(ip);
+    register_course_light_callbacks(ip);
+    register_fog_callbacks(ip);
+    Tcl_CreateCommand(ip, "tux_snow_tex", load_image_cb, NULL, NULL);
+    Tcl_CreateCommand(ip, "tux_ice_tex", load_image_cb, NULL, NULL);
+    Tcl_CreateCommand(ip, "tux_load_texture", load_image_cb, NULL, NULL);
+    Tcl_CreateCommand(ip, "tux_bind_texture", bind_cb, NULL, NULL);
+    if (Tcl_Eval(ip, "cd data/courses/bunny_hill; proc tux_get_race_conditions {} {return $::weather}") != TCL_OK) {
+        fprintf(stderr, "Setup failed: %s\n", Tcl_GetStringResult(ip)); return 1;
+    }
+    for (i = 0; i < 3; i++) {
+        image_count = 0;
+        Tcl_SetVar(ip, "weather", weather[i], TCL_GLOBAL_ONLY);
+        if (Tcl_EvalFile(ip, "remaster/visuals.tcl") != TCL_OK) {
+            fprintf(stderr, "%s profile failed: %s\n", weather[i], Tcl_GetStringResult(ip));
+            return 1;
+        }
+        if (image_count != (i == 0 ? 9 : 3)) {
+            fprintf(stderr, "%s profile decoded %d images\n", weather[i], image_count);
+            return 1;
+        }
+    }
+    Tcl_DeleteInterp(ip);
+    puts("Real Tcl light/fog callbacks and SGI image decoding passed (no GL)");
+    return 0;
+}
