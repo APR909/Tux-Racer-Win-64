@@ -37,6 +37,7 @@
 #include "textarea.h"
 #include "save.h"
 #include "race_status.h"
+#include "race_select_layout.h"
 #include "game_logic_util.h"
 #include "ui_snow.h"
 #include "joystick.h"
@@ -561,7 +562,7 @@ void draw_status_msg( int x_org, int y_org, int box_width, int box_height )
 		get_time_components( time, &minutes, &seconds, &hundredths );
 	    
 		glTranslatef( x_org + 0,
-			      y_org + 184,
+			      y_org + RACE_RESULT_BASELINE,
 			      0 );
 	    
 	    
@@ -610,6 +611,7 @@ static void set_widget_positions_and_draw_decorations()
     char *current_course;
     int text_width, asc, desc;
     GLuint texobj;
+    int preview_offset = g_game.practicing ? 0 : RACE_PREVIEW_EVENT_OFFSET;
 
     /* set the dimensions of the box in which all widgets should fit */
     box_width = 460;
@@ -640,7 +642,7 @@ static void set_widget_positions_and_draw_decorations()
     textarea_set_position( 
 	desc_ta,
 	make_point2d( x_org,
-		      y_org + 66 ) );
+		      y_org + RACE_DESC_BOTTOM ) );
     
     if ( g_game.practicing || 
 	 ( cup_complete &&
@@ -755,13 +757,16 @@ static void set_widget_positions_and_draw_decorations()
         font_t *requirements_font;
         if (selected && get_font_binding("race_requirements", &requirements_font)) {
             int minutes, seconds, hundredths;
+            int width, ascent, descent;
             char requirements[128];
             get_time_components(selected->time_req[d], &minutes, &seconds, &hundredths);
             snprintf(requirements, sizeof(requirements),
-                     "Max time: %d:%02d.%02d  Fish: %d  Score: %d",
+                     "Max time: %d:%02d.%02d  Min fish: %d  Min score: %d",
                      minutes, seconds, hundredths, selected->herring_req[d], selected->score_req[d]);
             glPushMatrix();
-            glTranslatef(x_org, y_org + 160, 0);
+            glTranslatef(x_org, y_org + RACE_REQUIREMENTS_BASELINE, 0);
+            get_font_metrics(requirements_font, requirements, &width, &ascent, &descent);
+            if (width > box_width) glScalef((float)box_width / width, 1.0f, 1.0f);
             bind_font_texture(requirements_font);
             draw_string(requirements_font, requirements);
             glPopMatrix();
@@ -790,10 +795,10 @@ static void set_widget_positions_and_draw_decorations()
     glColor4f( 1.0, 1.0, 1.0, 1.0 );
     glBegin( GL_QUADS );
     {
-	glVertex2f( x_org+box_width-140, y_org+66 );
-	glVertex2f( x_org+box_width, y_org+66 );
-	glVertex2f( x_org+box_width, y_org+66+107 );
-	glVertex2f( x_org+box_width-140, y_org+66+107 );
+	glVertex2f( x_org+box_width-140, y_org+66-preview_offset );
+	glVertex2f( x_org+box_width, y_org+66-preview_offset );
+	glVertex2f( x_org+box_width, y_org+66+107-preview_offset );
+	glVertex2f( x_org+box_width-140, y_org+66+107-preview_offset );
     }
     glEnd();
 
@@ -810,16 +815,16 @@ static void set_widget_positions_and_draw_decorations()
     glBegin( GL_QUADS );
     {
 	glTexCoord2d( 0, 0);
-	glVertex2f( x_org+box_width-136, y_org+70 );
+	glVertex2f( x_org+box_width-136, y_org+70-preview_offset );
 
 	glTexCoord2d( 1, 0);
-	glVertex2f( x_org+box_width-4, y_org+70 );
+	glVertex2f( x_org+box_width-4, y_org+70-preview_offset );
 
 	glTexCoord2d( 1, 1);
-	glVertex2f( x_org+box_width-4, y_org+70+99 );
+	glVertex2f( x_org+box_width-4, y_org+70+99-preview_offset );
 
 	glTexCoord2d( 0, 1);
-	glVertex2f( x_org+box_width-136, y_org+70+99 );
+	glVertex2f( x_org+box_width-136, y_org+70+99-preview_offset );
     }
     glEnd();
 }
@@ -971,7 +976,7 @@ static void race_select_init(void)
      * Create text area 
      */
     desc_ta = textarea_create( dummy_pos,
-			       312, 107,
+			       312, g_game.practicing ? RACE_DESC_ORIGINAL_HEIGHT : RACE_DESC_EVENT_HEIGHT,
 			       "race_description",
 			       "" );
     if ( g_game.practicing ) {

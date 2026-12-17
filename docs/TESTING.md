@@ -70,7 +70,10 @@ selected race should show `Saved result` with the same time, fish and score,
 while its advancement thresholds remain on the separate requirements line.
 This does not mark the race as won. Exit normally, relaunch and return to the
 same player, event, cup and difficulty; the result should still be visible.
-Also win a race and select the previous race to inspect its result, and check
-practice mode. Completing an event race selects the next race automatically.
+Also win a race and select the previous race to inspect its result. Check that
+the max time, minimum fish and minimum score are visible for unlocked, locked
+and completed races at 640x480 and a larger resolution; verify that the text
+does not overlap the result, description, preview, life icons or buttons.
+Check practice mode. Completing an event race selects the next race automatically.
 Record whether any discrepancy occurs on Race Over, immediately after
 continuing, or only after restarting, along with the mode and race details.
