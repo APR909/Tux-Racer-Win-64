@@ -38,7 +38,7 @@ jobs:
             mingw-w64-ucrt-x86_64-SDL2_mixer
             mingw-w64-ucrt-x86_64-tcl
             mingw-w64-ucrt-x86_64-binutils
-      - name: Build and stage comparison package
+      - name: Prepare source and record environment
         shell: msys2 {0}
         run: |
           set -euo pipefail
@@ -49,8 +49,23 @@ jobs:
           gcc --version > build/metadata/compiler.txt
           cmake --version > build/metadata/cmake.txt
           git rev-parse HEAD > build/metadata/source-commit.txt
-          cmake --preset windows-msys2 -DTUXRACER_MODS=OFF
-          cmake --build --preset windows-msys2
+      - name: Configure source
+        shell: msys2 {0}
+        run: |
+          cd engine
+          set -o pipefail
+          cmake --preset windows-msys2 -DTUXRACER_MODS=OFF 2>&1 | tee build/configure.log || { echo "::error::Configure failed: $(tail -c 2000 build/configure.log | tr '\n' ' ')"; exit 1; }
+      - name: Compile source
+        shell: msys2 {0}
+        run: |
+          cd engine
+          set -o pipefail
+          cmake --build --preset windows-msys2 2>&1 | tee build/compile.log || { echo "::error::Compile failed: $(tail -c 2000 build/compile.log | tr '\n' ' ')"; exit 1; }
+      - name: Stage comparison package and inspect imports
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cd engine
           bash scripts/stage-windows.sh build/windows-msys2/tuxracer.exe data "$MINGW_PREFIX/bin" build/windows-msys2/package "$MINGW_PREFIX/bin/objdump.exe"
           "$MINGW_PREFIX/bin/objdump.exe" -p ../tuxracer.exe | grep -i 'DLL Name:' > build/metadata/original-imports.txt
           "$MINGW_PREFIX/bin/objdump.exe" -p build/windows-msys2/tuxracer.exe | grep -i 'DLL Name:' > build/metadata/rebuilt-imports.txt
