@@ -1,10 +1,10 @@
 # Shared course remaster: first pass
 
 The twelve other bundled courses reuse the snow, ice and evergreen assets and
-a shared lighting profile. Sunny backgrounds use three landscape groups: the
-existing Bunny Hill panorama, a forest panorama and a glacier panorama. These
-are shared visual assets, **not** thirteen individually authored landscapes or
-new 3D meshes. The five original and eight contributed courses keep their own scripts,
+a shared lighting profile. In sunny weather, Bunny Hill and forest-like maps
+use a forest panorama, while other maps use a glacier panorama. The previous
+Bunny Hill panorama remains a fallback. These are shared visual assets,
+**not** thirteen individually authored landscapes or new 3D meshes. The five original and eight contributed courses keep their own scripts,
 heightmaps, terrain and item placement, friction, track layout and collision
 geometry. Cloudy and night retain their original skies with adjusted remaster
 lighting and haze. The higher
@@ -96,8 +96,9 @@ framerate and sky seams; test loading with one optional HD face removed as well.
 
 ## Additional visual pass
 
-The remaster now adds fine, tileable snow/ice texture detail; subtle variations
-in tree colour without changing tree size or collisions; tuned Tux materials
+The remaster now adds fine, tileable snow/ice texture detail; fuller evergreen sprites with corrected
+magenta edges and subtle variations in tree colour, without changing course
+geometry or collisions; tuned Tux materials
 without changing its model hierarchy; and a soft ground-contact shadow under
 Tux. The latter is controlled by the existing shadow, model and course-remaster
 settings. Cloudy and night lighting and fog have been adjusted. In races, a
@@ -119,3 +120,15 @@ profile selection, but cannot verify actual rendering or GPU performance. On
 Windows, test every course and weather, fog and seams, shadow on slopes and
 jumps, spray on snow/ice/rock, storm flashes, switching maps, mirrored courses,
 options off/on and frame rate. These effects are experimental pending that test.
+
+
+## Checking the Bunny Hill update
+
+To compare the change, select **Sunny** on Bunny Hill with **Bunny remaster**
+and **Models** On in the Effects options, then restart the game after changing
+those starred settings. The new forested mountain backdrop and fuller evergreen
+sprites are intended to be visible immediately. Setting Bunny remaster Off
+restores the original course presentation. The tree image remains a crossed
+billboard rather than a new 3D mesh, and its wider visual foliage may not match
+the unchanged collision volume exactly. `scripts/build-remaster-tree.py`
+regenerates the sprite from the existing artwork using Pillow and NumPy.

@@ -177,6 +177,13 @@ if len(raw) != 512 + 512 * 512 * 4 or struct.unpack(">HBBHHHH", raw[:12]) != (47
 alpha = raw[512 + 3 * 512 * 512:]
 if 0 not in alpha or 255 not in alpha:
     raise SystemExit("Evergreen sprite is missing transparent or opaque pixels")
+# Visible foliage should fill the billboard and not retain the magenta key.
+plane = 512 * 512
+red = raw[512:512+plane]; green = raw[512+plane:512+2*plane]; blue = raw[512+2*plane:512+3*plane]
+visible = sum(a >= 128 for a in alpha)
+pink = sum(a >= 128 and r > g+35 and b > g+35 for r, g, b, a in zip(red, green, blue, alpha))
+if visible < plane * .30 or pink > visible * .01:
+    raise SystemExit(f"Evergreen framing or magenta spill regression: {visible}, {pink}")
 
 # Verify generated terrain textures repeat at their opposing boundaries.
 for name in ("snow", "ice"):

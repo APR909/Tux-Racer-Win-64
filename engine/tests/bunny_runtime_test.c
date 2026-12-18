@@ -86,6 +86,7 @@ int main(int argc, char **argv)
     if (Tcl_Eval(ip, "cd data/courses/bunny_hill; proc tux_get_race_conditions {} {return $::weather}") != TCL_OK) {
         fprintf(stderr, "Setup failed: %s\n", Tcl_GetStringResult(ip)); return 1;
     }
+    Tcl_SetVar(ip, "tux_remaster_course", "bunny_hill", TCL_GLOBAL_ONLY);
     for (i = 0; i < 5; i++) {
         image_count = 0;
         Tcl_SetVar(ip, "weather", weather[i], TCL_GLOBAL_ONLY);

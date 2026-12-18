@@ -30,11 +30,11 @@ if {[tux_get_race_conditions] eq "sunny"} {
     unset bunny_clip bunny_fog_start
     set bunny_faces {front back left right top bottom}
     set bunny_sky_prefix sky_hd_
-    # Two additional landscapes shared by related maps; the original Bunny
-    # panorama remains the default if no identity or an asset is available.
+    # Two additional landscapes shared by related maps; Bunny Hill now uses
+    # the forest panorama. The previous panorama remains the safe fallback.
     if {[info exists ::tux_remaster_course]} {
         switch -- $::tux_remaster_course {
-            twisty_slope - bumpy_ride - contrib/ingos_speedway - contrib/jools_big_mountain - contrib/twin_paths {
+            bunny_hill - twisty_slope - bumpy_ride - contrib/ingos_speedway - contrib/jools_big_mountain - contrib/twin_paths {
                 set bunny_sky_prefix sky_forest_
             }
             frozen_river - path_of_daggers - contrib/downhill_fear - contrib/ice_canyon - contrib/nebula - contrib/penguins_cant_fly - contrib/sentinel_towers {
