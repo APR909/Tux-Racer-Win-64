@@ -1,5 +1,10 @@
 /* Drive the real post-race selection code with the actual tournament parser. */
 #define SDL_MAIN_HANDLED
+/* The course parser binds icons; a headless test has no GL textures. */
+#define bind_texture test_bind_texture
+#include "../src/course_mgr.c"
+#undef bind_texture
+bool_t test_bind_texture(char *binding, char *name) { (void)binding; (void)name; return True; }
 #include "../src/race_select.c"
 #include "textures.h"
 
