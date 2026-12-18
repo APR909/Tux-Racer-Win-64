@@ -20,6 +20,7 @@
 
 #include "tuxracer.h"
 #include "view.h"
+#include "camera_distance_logic.h"
 #include "phys_sim.h"
 #include "tux.h"
 #include "hier.h"
@@ -30,9 +31,6 @@
 
 /* Absolute lower bound on camera height above terrain (m) */
 #define ABSOLUTE_MIN_CAMERA_HEIGHT  0.3
-
-/* Distance of camera from player (m) */
-#define CAMERA_DISTANCE 4.0
 
 /* Angle that camera should look above the slope of the terrain (deg) */
 #define CAMERA_ANGLE_ABOVE_SLOPE 10
@@ -347,6 +345,8 @@ void update_view( player_data_t *plyr, scalar_t dt )
     scalar_t speed;
     vector_t vel_cpy;
     scalar_t time_constant_mult;
+    scalar_t camera_distance = camera_target_distance(
+        g_game.mode == RACING || g_game.mode == PAUSED || g_game.mode == RESET);
 
     vel_cpy = plyr->vel;
     speed = normalize_vector( &vel_cpy );
@@ -381,7 +381,7 @@ void update_view( player_data_t *plyr, scalar_t dt )
 				    CAMERA_ANGLE_ABOVE_SLOPE + 
 				    PLAYER_ANGLE_IN_CAMERA ) ) );
 
-	view_vec = scale_vector( CAMERA_DISTANCE, view_vec );
+	view_vec = scale_vector( camera_distance, view_vec );
 
 	y_vec = make_vector( 0.0, 1.0, 0.0 );
 	mz_vec = make_vector( 0.0, 0.0, -1.0 );
@@ -413,7 +413,7 @@ void update_view( player_data_t *plyr, scalar_t dt )
 		view_pt = 
 		    interpolate_view_pos( plyr->pos, plyr->pos, 
 					  MAX_CAMERA_PITCH, plyr->view.pos, 
-					  view_pt, CAMERA_DISTANCE, dt,
+					  view_pt, camera_distance, dt,
 					  BEHIND_ORBIT_TIME_CONSTANT * 
 					  time_constant_mult );
 	    }
@@ -468,7 +468,7 @@ void update_view( player_data_t *plyr, scalar_t dt )
 				    course_angle -
 				    CAMERA_ANGLE_ABOVE_SLOPE + 
 				    PLAYER_ANGLE_IN_CAMERA ) ) );
-	view_vec = scale_vector( CAMERA_DISTANCE, view_vec );
+	view_vec = scale_vector( camera_distance, view_vec );
 
 	y_vec = make_vector( 0.0, 1.0, 0.0 );
 	mz_vec = make_vector( 0.0, 0.0, -1.0 );
@@ -501,7 +501,7 @@ void update_view( player_data_t *plyr, scalar_t dt )
 		view_pt = 
 		    interpolate_view_pos( plyr->view.plyr_pos, plyr->pos, 
 					  MAX_CAMERA_PITCH, plyr->view.pos, 
-					  view_pt, CAMERA_DISTANCE, dt,
+					  view_pt, camera_distance, dt,
 					  FOLLOW_ORBIT_TIME_CONSTANT *
 					  time_constant_mult );
 	    }
@@ -557,7 +557,7 @@ void update_view( player_data_t *plyr, scalar_t dt )
 				    course_angle - 
 				    CAMERA_ANGLE_ABOVE_SLOPE+ 
 				    PLAYER_ANGLE_IN_CAMERA ) ) );
-	view_vec = scale_vector( CAMERA_DISTANCE, view_vec );
+	view_vec = scale_vector( camera_distance, view_vec );
 
 	
 	/* Construct view point */

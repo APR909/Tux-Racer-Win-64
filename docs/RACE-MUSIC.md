@@ -1,9 +1,11 @@
 # Race music
 
-Each attempt selects one of five tracks using a PRNG independent of gameplay:
+By default each attempt selects one of five tracks using a PRNG independent of gameplay:
 the two original tracks by Joseph Toscano and three newly composed electronic
 loops (`race-remix-1.wav`, `race-remix-2.wav`, `race-remix-3.wav`). A track may
-repeat on consecutive attempts. The chosen track is shared by intro, racing and
+repeat on consecutive attempts. In Options, **New music: Off** restricts new
+attempts and fallback to the two original tracks; the setting is saved on exit.
+The chosen track is shared by intro, racing and
 pause; if a track cannot load, the engine tries the others and keeps the first
 available fallback for the rest of the attempt. Muting music remains supported.
 

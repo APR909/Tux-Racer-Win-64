@@ -395,6 +395,7 @@ struct params {
     struct param ui_snow;
     struct param menu_3d_background;
     struct param menu_title_motion;
+    struct param new_race_music;
     struct param nice_fog;
     struct param use_cva;
     struct param cva_hack;
@@ -476,11 +477,11 @@ void init_game_configuration()
 	"# Set this to true to display the current framerate in Hz." );
 
     INIT_PARAM_INT( 
-	x_resolution, 640,
+	x_resolution, 1280,
 	"# The horizontal size of the Tux Racer window" );
 
     INIT_PARAM_INT( 
-	y_resolution, 480,
+	y_resolution, 720,
 	"# The vertical size of the Tux Racer window" );
 
     INIT_PARAM_BOOL( 
@@ -753,6 +754,10 @@ void init_game_configuration()
         menu_title_motion, True,
         "# Animate the main menu logo with a gentle sway and icy shimmer." );
 
+    INIT_PARAM_BOOL(
+        new_race_music, True,
+        "# Include the three new tracks in the random race music selection." );
+
     INIT_PARAM_BOOL( 
 	write_diagnostic_log, False ,
 	"# If true, then a file called diagnostic_log.txt will be generated\n" 
@@ -827,6 +832,7 @@ FN_PARAM_BOOL( track_marks )
 FN_PARAM_BOOL( ui_snow )
 FN_PARAM_BOOL( menu_3d_background )
 FN_PARAM_BOOL( menu_title_motion )
+FN_PARAM_BOOL( new_race_music )
 
 FN_PARAM_BOOL( no_audio )
 FN_PARAM_BOOL( sound_enabled )

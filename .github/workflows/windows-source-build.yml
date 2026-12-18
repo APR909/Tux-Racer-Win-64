@@ -66,6 +66,8 @@ jobs:
         run: |
           set -euo pipefail
           cd engine/build/windows-msys2
+          gcc -std=c99 -Wall -Wextra ../../tests/camera_distance_test.c -lm -o camera_distance_test.exe
+          ./camera_distance_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/fish_effects_test.c -lm -o fish_effects_test.exe
           ./fish_effects_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/performance_stats_test.c -o performance_stats_test.exe
@@ -100,7 +102,7 @@ jobs:
           ./bunny_runtime_test.exe > bunny-runtime.log 2>&1 || { echo "::error::Bunny runtime: $(grep MARK bunny-runtime.log | tail -n 1 | tr -d '\r\n')"; exit 1; }
           cat bunny-runtime.log
           mkdir -p options-test/config
-          (cd options-test && ../options_config_test.exe write && ../options_config_test.exe read)
+          (cd options-test && ../options_config_test.exe defaults && ../options_config_test.exe write && ../options_config_test.exe read)
           mkdir -p save-test/config
           cd save-test
           ../save_roundtrip_test.exe write

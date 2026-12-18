@@ -151,3 +151,19 @@ these sampled frames and pauses in event handling may be missed. Logging cannot
 identify the cause on its own; compare first and second attempts and a run with
 3D menu off. Automated tests cover aggregation and menu background scheduling,
 not actual performance or rendering.
+
+### New music, camera and first-run resolution
+
+In Options, **New music** controls whether the three generated tracks are
+eligible for the next race attempt. With it Off, only the two original tracks
+are selected or used as fallback; music volume and mute remain independent.
+Check both settings across restarts and attempts. A fresh source build without
+an options file defaults to 1280x720; existing saved resolutions are preserved.
+The original packaged executable's configuration template remains unchanged.
+
+During RACING, PAUSED and RESET, the BEHIND, FOLLOW and ABOVE camera target
+is 5.2 units from Tux instead of 4.0 (30% farther); terrain clearance can
+adjust the actual distance. The prerace intro uses its original 4.0 target.
+Test all camera views on hills, trees, jumps, mirroring and reset; no collision
+or gameplay geometry changes. Automated tests cover settings, selection and
+nominal distances, not real graphical framing or device compatibility.
