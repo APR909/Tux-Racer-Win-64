@@ -29,13 +29,17 @@ validate visual appearance, driver compatibility or performance.
 
 ## Main menu title
 
-The main menu uses a 1024x512 RGBA upscale of the original 256x128 logo,
-not a newly drawn or AI-generated logo. The original texture is retained and
-used on other screens and as a fallback. The main menu adds a restrained sway
-and blue shimmer, and scales the title for larger windows. Under Options,
-**Title motion** switches both effects off; the high-resolution title remains.
+The main-menu logo is an extruded 3D mesh generated from the alpha silhouette
+of the original logo. Its front uses a 1024x512 RGBA upscale of the original
+256x128 texture; the blue sides have actual depth, and the logo rotates in 3D
+with an icy shimmer and animated glint. It is not a newly drawn or AI-generated
+logo. The original texture is retained and used on other screens and as a
+fallback if the HD texture is missing or cannot load.
 
-`python scripts/build-menu-title.py` (Pillow required) regenerates the SGI file
-from the original texture. CI checks the image header and real SGI decoding,
-Tcl fallback, layout bounds and configuration persistence, but does not verify
-OpenGL rendering, color, transparency, readability or animation visually.
+Under Options, **Title motion** disables rotation and glow; a static, angled 3D
+logo remains. `python scripts/build-menu-title.py` regenerates the texture and
+`python scripts/build-menu-title-mesh.py` regenerates its outline (both require
+Pillow). The outline uses a threshold of 128 on the original alpha channel.
+CI checks outline coordinates, projected layout bounds, SGI decoding, Tcl
+fallback, and configuration persistence. It cannot verify OpenGL rendering,
+color, transparency, readability or animation visually.
