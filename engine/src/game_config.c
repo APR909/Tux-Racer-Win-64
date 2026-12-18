@@ -393,6 +393,7 @@ struct params {
     struct param draw_particles;
     struct param track_marks;
     struct param ui_snow;
+    struct param menu_3d_background;
     struct param nice_fog;
     struct param use_cva;
     struct param cva_hack;
@@ -743,6 +744,10 @@ void init_game_configuration()
 	ui_snow, True ,
 	"# If true, then the ui screens will have falling snow." );
 
+    INIT_PARAM_BOOL(
+        menu_3d_background, True,
+        "# Show animated 3D course views behind the main menu." );
+
     INIT_PARAM_BOOL( 
 	write_diagnostic_log, False ,
 	"# If true, then a file called diagnostic_log.txt will be generated\n" 
@@ -815,6 +820,7 @@ FN_PARAM_BOOL( use_cva )
 FN_PARAM_BOOL( cva_hack )
 FN_PARAM_BOOL( track_marks )
 FN_PARAM_BOOL( ui_snow )
+FN_PARAM_BOOL( menu_3d_background )
 
 FN_PARAM_BOOL( no_audio )
 FN_PARAM_BOOL( sound_enabled )

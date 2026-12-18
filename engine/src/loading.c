@@ -47,6 +47,12 @@
 static char *loaded_course = NULL;
 static race_conditions_t loaded_conditions = (race_conditions_t)-1;
 
+void loading_invalidate_cached_course(void)
+{
+    loaded_course = NULL;
+    loaded_conditions = (race_conditions_t)-1;
+}
+
 /*---------------------------------------------------------------------------*/
 /*! 
   Draws the text for the loading screen

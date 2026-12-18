@@ -28,6 +28,7 @@ extern "C"
 void loading_init();
 void loading_loop( scalar_t time_step );
 void loading_register();
+void loading_invalidate_cached_course(void);
 
 #endif
 

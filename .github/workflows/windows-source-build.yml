@@ -66,6 +66,8 @@ jobs:
         run: |
           set -euo pipefail
           cd engine/build/windows-msys2
+          gcc -std=c99 -Wall -Wextra ../../tests/menu_background_test.c -lm -o menu_background_test.exe
+          ./menu_background_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/course_remaster_test.c -o course_remaster_test.exe
           ./course_remaster_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/sphere_preload_test.c -o sphere_preload_test.exe
@@ -78,6 +80,7 @@ jobs:
           ./race_layout_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/bunny_effects_test.c -lm -o bunny_effects_test.exe
           ./bunny_effects_test.exe
+          ./menu_background_state_test.exe
           ./race_score_test.exe
           mkdir -p tournament-test/config
           (cd tournament-test && ../tournament_progress_test.exe > progress.log 2>&1) || { rc=$?; echo "::error::Tournament test exit $rc: $(cat tournament-test/progress.log | tr '\r\n' ' ')"; exit "$rc"; }

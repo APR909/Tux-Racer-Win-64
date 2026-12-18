@@ -30,6 +30,7 @@ typedef void (*mode_loop_func_ptr_t)( scalar_t time_step );
 typedef void (*mode_term_func_ptr_t)(void);
 
 scalar_t get_clock_time();
+void reset_time_step_clock(void);
 void register_loop_funcs( game_mode_t mode, 
 			  mode_init_func_ptr_t init_func,
 			  mode_loop_func_ptr_t loop_func,
