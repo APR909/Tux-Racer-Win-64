@@ -605,7 +605,12 @@ bool_t play_music( char *music_context )
     }
 
     if ( ! Mix_PlayingMusic() ) {
-	Mix_PlayMusic( music, loop );
+        if (Mix_PlayMusic(music, loop) < 0) {
+            print_warning(IMPORTANT_WARNING, "Unable to play music %s: %s", music_name, Mix_GetError());
+            current_music_data_ = NULL;
+            current_music_name_ = NULL;
+            return False;
+        }
 	set_music_playing_status( music_name, True );
     }
 

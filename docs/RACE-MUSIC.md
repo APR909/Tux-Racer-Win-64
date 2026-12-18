@@ -28,18 +28,18 @@ tracks and their tracker-format fallbacks remain unchanged.
 
 The splash and menu use `start1-revamp.wav` by default; it is a processed
 variant of Joseph Toscano's original `start1-jt.wav`, not a new composition.
-It uses the original melody, sped up by 8% with moderate EQ and reduced gain.
-All menu contexts share the same playback, so transitioning between screens
-doesn't restart it. `New music: Off` uses the original menu theme, and the
-original is used automatically if the variant is missing or fails to load.
+The initial 8% speed adjustment was reported as hard to notice. This version
+adds a distinct synthesized drum arrangement while keeping the original melody,
+and uses a short fade at the loop boundary. The percussion's timing is estimated
+from the original module's initial tracker tempo and may need listening tests.
 
-To reproduce with FFmpeg/libopenmpt from the already-rendered original WAV:
+All menu screens use the same context, so transitioning between them does not
+restart it. **Options → New music: On** enables the variant and new race themes;
+Off restores the originals. If the menu variant is missing or cannot play, the
+original is used. `scripts/build-menu-remix.py` regenerates the track from the
+original WAV using FFmpeg and NumPy. The original music is preserved and is
+credited to Joseph Toscano in `data/music/readme`.
 
-```
-ffmpeg -i data/music/start1-jt.wav -af 'atempo=1.08,equalizer=f=220:width_type=o:width=1:g=1.5,equalizer=f=3500:width_type=o:width=1:g=1.2,volume=0.92' -ar 44100 -ac 2 -c:a pcm_s16le data/music/start1-revamp.wav
-```
-
-The WAV is based on the original copyrighted game music; see `data/music/readme`
-for the composer. CI uses a dummy audio driver; listen on Windows to assess
-sound, loop boundary and transitions with music enabled, muted, toggled, and
-with the variant file missing.
+CI exercises the actual startup Tcl bindings and engine music switching using
+SDL_mixer's dummy audio driver, as well as individual audio file loading. A real
+Windows listening test is still needed to judge style, volume and loop timing.

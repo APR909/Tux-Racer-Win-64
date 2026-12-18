@@ -5,7 +5,9 @@
 #include "menu_music_logic.h"
 static int play_menu_context(const char *context)
 {
-    return play_music((char *)context);
+    int ok = play_music((char *)context);
+    print_debug(DEBUG_SOUND, "Menu music context %s: %s", context, ok ? "playing" : "unavailable");
+    return ok;
 }
 void play_menu_music(void)
 {

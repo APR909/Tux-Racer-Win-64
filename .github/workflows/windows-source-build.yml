@@ -96,6 +96,7 @@ jobs:
           ./race_layout_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/bunny_effects_test.c -lm -o bunny_effects_test.exe
           ./bunny_effects_test.exe
+          (cd ../../data && ../build/windows-msys2/menu_audio_integration_test.exe)
           ./menu_background_state_test.exe
           ./race_score_test.exe
           mkdir -p tournament-test/config
