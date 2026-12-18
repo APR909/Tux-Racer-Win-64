@@ -35,6 +35,18 @@ for course in courses:
     if not (course.parent / "trees.rgb").is_file():
         errors.append(f"{course.relative_to(root)}: missing trees.rgb")
 
+# Optional Arena intro texture is packaged for source builds.
+arena_logo = data / "remaster/arena_logo.rgb"
+if not arena_logo.is_file():
+    errors.append("Missing Arena intro logo")
+else:
+    arena_raw = arena_logo.read_bytes()
+    if (len(arena_raw) != 512 + 512 * 512 * 4 or
+        struct.unpack(">HBBHHHH", arena_raw[:12]) != (474, 0, 1, 3, 512, 512, 4)):
+        errors.append("Invalid Arena logo SGI texture")
+    elif 0 not in arena_raw[512+3*512*512:] or 255 not in arena_raw[512+3*512*512:]:
+        errors.append("Arena logo must include transparent and opaque pixels")
+
 # High-resolution logo retains original RGBA format and aspect ratio.
 logo = data / "remaster/menu_title_hd.rgb"
 if not logo.is_file():

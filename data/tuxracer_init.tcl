@@ -194,6 +194,13 @@ tux_load_texture wind_button textures/wind_button.rgb 0
 tux_bind_texture wind_button wind_button
 
 
+# Optional Arena attribution shown before the original startup screen.
+if {[file isfile remaster/arena_logo.rgb]} {
+    if {![catch {tux_load_texture arena_intro remaster/arena_logo.rgb 0}]} {
+        tux_bind_texture arena_intro arena_intro
+    }
+}
+
 # Menu decorations
 tux_load_texture menu_bottom_left textures/menu_bottom_left.rgb 0
 tux_bind_texture menu_bottom_left menu_bottom_left

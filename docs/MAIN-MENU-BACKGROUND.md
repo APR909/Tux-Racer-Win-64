@@ -44,3 +44,14 @@ Pillow). The outline uses a threshold of 128 on the original alpha channel.
 CI checks outline coordinates, projected layout bounds, SGI decoding, Tcl
 fallback, and configuration persistence. It cannot verify OpenGL rendering,
 color, transparency, readability or animation visually.
+
+## Arena attribution before startup
+
+A 3.6-second skippable attribution precedes the startup screen: the Arena logo
+and `APR909` fade in and out against black, with a slow zoom. A key press or
+mouse press skips only this attribution; a subsequent press advances the
+startup screen as before. Missing logo data falls back to a text label. The
+logo image is a crop of the Arena brand image published on Arena's
+[rebrand announcement](https://arena.ai/blog/lmarena-is-now-arena), converted
+to an RGBA SGI texture. It is an attribution, not an endorsement. The
+animation uses the existing splash music and does not need audio to function.

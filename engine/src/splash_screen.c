@@ -31,8 +31,16 @@
 #include "ui_theme.h"
 #include "menu_background.h"
 #include "fonts.h"
+#include "arena_intro_logic.h"
 
 static scalar_t splash_elapsed = 0;
+static scalar_t arena_intro_started = 0;
+static bool_t arena_intro_skipped = False;
+
+static bool_t arena_intro_running(void)
+{
+    return !arena_intro_skipped && arena_intro_active(get_clock_time() - arena_intro_started);
+}
 
 #define COORD_OFFSET_AMT -0.5
 static const colour_t background_colour = { 0.48, 0.63, 0.90, 1.0 };
@@ -58,13 +66,17 @@ static void goto_next_mode()
 
 static void splash_screen_mouse_func( int button, int state, int x, int y )
 {
-    goto_next_mode();
+    if (state != WS_MOUSE_DOWN) return;
+    if (arena_intro_running()) arena_intro_skipped = True;
+    else goto_next_mode();
 }
 
 void splash_screen_init(void) 
 {
     init_ui_snow();
     splash_elapsed = 0;
+    arena_intro_skipped = False;
+    arena_intro_started = get_clock_time();
     menu_background_reset();
 
     winsys_set_display_func( main_loop );
@@ -127,11 +139,75 @@ static void draw_logo()
 }
 
 
+static void draw_arena_intro(double elapsed)
+{
+    GLuint logo;
+    font_t *font;
+    int w = getparam_x_resolution(), h = getparam_y_resolution();
+    double size = h * 0.75, alpha = arena_intro_opacity(elapsed);
+    double progress = elapsed / ARENA_INTRO_DURATION;
+    if (size > 384) size = 384;
+    if (size > w * 0.8) size = w * 0.8;
+    size *= 0.94 + 0.06 * progress;
+    glClearColor(0, 0, 0, 1);
+    glDepthMask(GL_TRUE);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+    set_gl_options(GUI);
+    ui_setup_display();
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+    if (get_texture_binding("arena_intro", &logo)) {
+        double x = (w - size)/2, y = h*0.55 - size/2;
+        glBindTexture(GL_TEXTURE_2D, logo);
+        glColor4f(1, 1, 1, 1);
+        glBegin(GL_QUADS);
+        glTexCoord2f(0,0); glVertex2f(x,y);
+        glTexCoord2f(1,0); glVertex2f(x+size,y);
+        glTexCoord2f(1,1); glVertex2f(x+size,y+size);
+        glTexCoord2f(0,1); glVertex2f(x,y+size);
+        glEnd();
+    } else if (get_font_binding("menu_label", &font)) {
+        char name[] = "Arena";
+        int width, ascent, descent;
+        get_font_metrics(font, name, &width, &ascent, &descent);
+        bind_font_texture(font);
+        glPushMatrix();
+        glTranslatef((w-width)/2.0, h*0.58, 0);
+        draw_string(font, name);
+        glPopMatrix();
+    }
+    if (get_font_binding("menu_label", &font)) {
+        char username[] = "APR909";
+        int width, ascent, descent;
+        get_font_metrics(font, username, &width, &ascent, &descent);
+        bind_font_texture(font);
+        glPushMatrix();
+        glTranslatef((w-width)/2.0, h*0.55 - size*0.34, 0);
+        draw_string(font, username);
+        glPopMatrix();
+    }
+    /* Font rendering overrides glColor, so fade the entire presentation. */
+    glDisable(GL_TEXTURE_2D);
+    glColor4f(0, 0, 0, (GLfloat)(1-alpha));
+    glBegin(GL_QUADS);
+    glVertex2f(0,0); glVertex2f(w,0); glVertex2f(w,h); glVertex2f(0,h);
+    glEnd();
+    glEnable(GL_TEXTURE_2D);
+    glColor4f(1,1,1,1);
+}
+
 void splash_screen_loop( scalar_t time_step )
 {
     check_gl_error();
 
     update_audio();
+
+    if (arena_intro_running()) {
+        draw_arena_intro(get_clock_time() - arena_intro_started);
+        winsys_swap_buffers();
+        return;
+    }
 
     clear_rendering_context();
 
@@ -178,7 +254,9 @@ void splash_screen_loop( scalar_t time_step )
 
 START_KEYBOARD_CB( splash_screen_cb )
 {
-    goto_next_mode();
+    if (release) return;
+    if (arena_intro_running()) arena_intro_skipped = True;
+    else goto_next_mode();
 }
 END_KEYBOARD_CB
 
