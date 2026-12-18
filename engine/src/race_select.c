@@ -28,6 +28,7 @@
 #include "render_util.h"
 #include "audio.h"
 #include "menu_music.h"
+#include "menu_background.h"
 #include "gl_util.h"
 #include "keyboard.h"
 #include "multiplayer.h"
@@ -1179,6 +1180,7 @@ static void race_select_init(void)
     update_race_data();
     update_button_enabled_states();
 
+    race_preview_reset();
     play_menu_music();
 }
 
@@ -1195,6 +1197,8 @@ static void race_select_loop( scalar_t time_step )
     check_gl_error();
 
     update_audio();
+    update_race_data();
+    race_preview_sync(time_step);
 
     set_gl_options( GUI );
 
@@ -1213,11 +1217,20 @@ static void race_select_loop( scalar_t time_step )
 
     set_widget_positions_and_draw_decorations();
 
+    {
+        int w = getparam_x_resolution(), h = getparam_y_resolution();
+        int y_org = h/2 - 155;
+        if (y_org + 310 > h - 128) y_org = h - 128 - 310;
+        race_preview_draw(w/2 - 230 + 460 - 136,
+                          y_org + 70 - (g_game.practicing ? 0 : RACE_PREVIEW_EVENT_OFFSET),
+                          132, 99, time_step);
+    }
     ui_draw();
 
     reshape( getparam_x_resolution(), getparam_y_resolution() );
 
     winsys_swap_buffers();
+    race_preview_prepare();
 }
 
 
@@ -1230,6 +1243,7 @@ static void race_select_loop( scalar_t time_step )
 */
 static void race_select_term(void)
 {
+    race_preview_reset();
     if ( back_btn ) {
 	button_delete( back_btn );
     }

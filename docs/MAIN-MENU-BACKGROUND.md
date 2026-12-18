@@ -61,3 +61,22 @@ logo image is a crop of the Arena brand image published on Arena's
 [rebrand announcement](https://arena.ai/blog/lmarena-is-now-arena), converted
 to an RGBA SGI texture. It is an attribution, not an endorsement. The
 animation uses the existing splash music and does not need audio to function.
+
+## Race selection preview
+
+With **3D menu** enabled, the small course thumbnail in both Practice and Event
+race selection becomes a looping, live 3D flyover of the selected course, not
+prerecorded video or automated gameplay. It follows the selected weather and
+mirror setting, including visual rain. With 3D menu disabled, or while the
+course is unavailable/loading, the original static thumbnail remains visible.
+The preview waits half a second after selection changes before loading, so
+scrolling through races does not immediately load each course. Loading is
+synchronous and may briefly pause the menu; starting the race reloads the
+selected course safely. The preview does not simulate Tux, alter cup progress,
+or change track physics. Other menu settings such as the remaster toggles still
+apply. The flyover uses the same course data and rendering as the game.
+
+Windows graphical testing should cover rapid course changes, both menu modes,
+weather and mirror switches, low resolutions and HiDPI, returning from a race,
+starting a race after a preview, the 3D menu toggle, and performance. Automated
+headless scheduling tests do not verify OpenGL appearance or driver behavior.

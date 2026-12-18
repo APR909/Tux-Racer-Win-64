@@ -5,4 +5,10 @@ void menu_background_reset(void);
 void menu_background_enter_main(bool_t from_splash);
 void menu_background_draw(scalar_t time_step);
 void menu_background_prepare(void);
+/* Live selected-course inset; falls back to the course thumbnail until ready. */
+void race_preview_reset(void);
+void race_preview_sync(scalar_t time_step);
+void race_preview_prepare(void);
+bool_t race_preview_draw(int x, int y, int width, int height, scalar_t time_step);
+
 #endif

@@ -11,14 +11,16 @@
 #undef reset_time_step_clock
 
 game_data_t g_game;
-static int loads, invalidations, clocks, unmirrors;
+static int loads, invalidations, clocks, unmirrors, mirrors;
+static const char *expected_course = "bunny_hill";
+static race_conditions_t expected_conditions = RACE_CONDITIONS_SUNNY;
 void mock_menu_load_course(char *course)
 {
-    if (strcmp(course, "bunny_hill") || g_game.race.conditions != RACE_CONDITIONS_SUNNY ||
+    if (strcmp(course, expected_course) || g_game.race.conditions != expected_conditions ||
         g_game.race.mirrored) abort();
     ++loads;
 }
-void mock_menu_set_course_mirroring(bool_t state) { if (state) abort(); ++unmirrors; }
+void mock_menu_set_course_mirroring(bool_t state) { if (state) ++mirrors; else ++unmirrors; }
 void mock_menu_invalidate(void) { ++invalidations; }
 void mock_menu_reset_clock(void) { ++clocks; }
 int main(int argc, char **argv)
@@ -60,6 +62,30 @@ int main(int argc, char **argv)
     setparam_data_dir("no_such_menu_background_data");
     menu_background_prepare();
     if (loads != 2 || memcmp(&g_game.race, &original, sizeof(original))) return 4;
-    puts("Menu course reuse and invalidation preserve race state (no GL)");
+    setparam_data_dir("data");
+    race_preview_reset();
+    expected_course = "contrib/ice_canyon";
+    expected_conditions = RACE_CONDITIONS_NIGHT;
+    race_preview_sync(0);
+    race_preview_sync(0.2); race_preview_prepare();
+    if (loads != 2 || preview_loaded) return 7;
+    race_preview_sync(0.2); race_preview_sync(0.2); race_preview_prepare();
+    if (loads != 3 || invalidations != 3 || clocks != 3 || mirrors != 1 || !preview_loaded ||
+        memcmp(&g_game.race, &original, sizeof(original)) || g_game.player[0].score != 1234) return 8;
+    race_preview_prepare();
+    if (loads != 3) return 9;
+    /* A changed course/condition immediately hides the old inset and restarts debounce. */
+    g_game.race.course = "bunny_hill";
+    g_game.race.conditions = RACE_CONDITIONS_RAIN;
+    g_game.race.mirrored = False;
+    expected_course = "bunny_hill"; expected_conditions = RACE_CONDITIONS_RAIN;
+    race_preview_sync(0.1);
+    if (preview_loaded) return 10;
+    race_preview_sync(.25); race_preview_sync(.25); race_preview_prepare();
+    if (loads != 4 || !preview_loaded || strcmp(g_game.race.course, "bunny_hill") ||
+        g_game.race.conditions != RACE_CONDITIONS_RAIN) return 11;
+    setparam_menu_3d_background(False); race_preview_sync(1); race_preview_prepare();
+    if (preview_loaded || loads != 4) return 12;
+    puts("Menu and race preview scheduling preserve race state (no GL)");
     return 0;
 }

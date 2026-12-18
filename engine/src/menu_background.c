@@ -12,6 +12,9 @@
 #include "fog.h"
 #include "gl_util.h"
 #include "loop.h"
+#include "ui_mgr.h"
+#include "snowfall.h"
+#include "winsys.h"
 
 static const char *const menu_courses[MENU_VIEW_COUNT] = {
     "bunny_hill", "twisty_slope", "bumpy_ride", "frozen_river", "path_of_daggers"
@@ -133,4 +136,117 @@ void menu_background_draw(scalar_t time_step)
         current_course = (current_course + 1) % MENU_VIEW_COUNT;
         loaded = False;
     }
+}
+
+/* A separate selected-course inset. A quiet period avoids loading every map
+ * while scrolling; all GL/course work stays on the main thread after swap. */
+static char preview_course[BUFF_LEN];
+static race_conditions_t preview_conditions;
+static bool_t preview_mirrored, preview_loaded, preview_attempted;
+static double preview_wait, preview_time;
+
+void race_preview_reset(void)
+{
+    preview_course[0] = '\0';
+    preview_loaded = preview_attempted = False;
+    preview_wait = preview_time = 0;
+}
+
+void race_preview_sync(scalar_t dt)
+{
+    const char *course = g_game.race.course;
+    if (!getparam_menu_3d_background() || !course || strlen(course) >= sizeof(preview_course)) {
+        race_preview_reset();
+        return;
+    }
+    if (strcmp(preview_course, course) || preview_conditions != g_game.race.conditions ||
+        preview_mirrored != g_game.race.mirrored) {
+        strcpy(preview_course, course);
+        preview_conditions = g_game.race.conditions;
+        preview_mirrored = g_game.race.mirrored;
+        preview_loaded = preview_attempted = False;
+        preview_wait = preview_time = 0;
+    } else if (dt > 0) {
+        preview_wait += dt < 0.25 ? dt : 0.25;
+    }
+}
+
+void race_preview_prepare(void)
+{
+    char path[BUFF_LEN];
+    int n;
+    FILE *file;
+    race_data_t saved;
+    if (!getparam_menu_3d_background() || !preview_course[0] || preview_attempted || preview_wait < 0.5) return;
+    preview_attempted = True;
+    n = snprintf(path, sizeof(path), "%s/courses/%s/course.tcl", getparam_data_dir(), preview_course);
+    if (n < 0 || n >= (int)sizeof(path) || !(file = fopen(path, "rb"))) return;
+    fclose(file);
+    saved = g_game.race;
+    set_course_mirroring(False);
+    g_game.race.course = preview_course;
+    g_game.race.conditions = preview_conditions;
+    g_game.race.mirrored = False;
+    load_course(preview_course);
+    set_course_mirroring(preview_mirrored);
+    g_game.race = saved;
+    loading_invalidate_cached_course();
+    /* The main menu's previous cached scene no longer describes GL data. */
+    menu_background_reset();
+    preview_loaded = True;
+    preview_time = 0;
+    reset_time_step_clock();
+}
+
+bool_t race_preview_draw(int x, int y, int width, int height, scalar_t dt)
+{
+    int dw, dh, vx, vy, vw, vh;
+    int screen_w = getparam_x_resolution(), screen_h = getparam_y_resolution();
+    scalar_t course_w, course_l;
+    player_data_t camera;
+    menu_camera_path_t path;
+    point_t target;
+    if (!getparam_menu_3d_background() || !preview_loaded || width <= 0 || height <= 0 || screen_w <= 0 || screen_h <= 0) return False;
+    if (dt > 0) preview_time += dt < 0.25 ? dt : 0.25;
+    if (preview_time >= MENU_VIEW_SECONDS) preview_time = fmod(preview_time, MENU_VIEW_SECONDS);
+    get_course_dimensions(&course_w, &course_l);
+    path = menu_camera_path(course_w, course_l, preview_time);
+    memset(&camera, 0, sizeof(camera));
+    camera.view.pos = make_point(path.x, find_y_coord(path.x, path.z) + 8.0, path.z);
+    target = make_point(path.target_x, find_y_coord(path.target_x, path.target_z) + 3.0, path.target_z);
+    camera.view.dir = subtract_points(target, camera.view.pos);
+    normalize_vector(&camera.view.dir);
+    camera.view.up = make_vector(0, 1, 0);
+    winsys_get_drawable_size(&dw, &dh);
+    vx = x * dw / screen_w; vy = y * dh / screen_h;
+    vw = width * dw / screen_w; vh = height * dh / screen_h;
+    if (vw <= 0 || vh <= 0) return False;
+    glPushAttrib(GL_VIEWPORT_BIT | GL_SCISSOR_BIT | GL_ENABLE_BIT | GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+    glEnable(GL_SCISSOR_TEST); glScissor(vx, vy, vw, vh);
+    glViewport(vx, vy, vw, vh);
+    glDepthMask(GL_TRUE);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glMatrixMode(GL_PROJECTION); glPushMatrix(); glLoadIdentity();
+    gluPerspective(getparam_fov(), (scalar_t)width / height, NEAR_CLIP_DIST,
+                   getparam_forward_clip_distance() + 5.0);
+    glMatrixMode(GL_MODELVIEW); glPushMatrix();
+    setup_fog();
+    setup_view_matrix(&camera);
+    setup_view_frustum(&camera, NEAR_CLIP_DIST, getparam_forward_clip_distance());
+    draw_sky(camera.view.pos);
+    draw_fog_plane();
+    set_course_clipping(True);
+    set_course_eye_point(camera.view.pos);
+    setup_course_lighting();
+    render_course();
+    draw_trees();
+    if (preview_conditions == RACE_CONDITIONS_RAIN || preview_conditions == RACE_CONDITIONS_STORM)
+        draw_rainfall(&camera, preview_time, preview_conditions == RACE_CONDITIONS_STORM);
+    glMatrixMode(GL_MODELVIEW); glPopMatrix();
+    glMatrixMode(GL_PROJECTION); glPopMatrix();
+    glMatrixMode(GL_MODELVIEW);
+    glPopAttrib();
+    set_gl_options(GUI);
+    ui_setup_display();
+    return True;
 }
