@@ -119,7 +119,7 @@ jobs:
         run: |
           set -euo pipefail
           cd engine
-          bash scripts/stage-windows.sh build/windows-msys2/TuxRacerWin.exe data "$MINGW_PREFIX/bin" build/windows-msys2/package "$MINGW_PREFIX/bin/objdump.exe"
+          bash scripts/stage-windows.sh build/windows-msys2/TuxRacerWin.exe data "$MINGW_PREFIX/bin" build/windows-msys2/package "$MINGW_PREFIX/bin/objdump.exe" 2>&1 | tee build/staging.log || { echo "::error::Staging failed: $(tail -n 5 build/staging.log | tr '\r\n' ' ')"; exit 1; }
           "$MINGW_PREFIX/bin/objdump.exe" -p ../tuxracer.exe | grep -i 'DLL Name:' > build/metadata/original-imports.txt
           "$MINGW_PREFIX/bin/objdump.exe" -p build/windows-msys2/TuxRacerWin.exe | grep -i 'DLL Name:' > build/metadata/rebuilt-imports.txt
       - name: Check Windows product identity
