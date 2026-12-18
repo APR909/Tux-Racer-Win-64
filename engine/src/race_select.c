@@ -1218,6 +1218,15 @@ static void race_select_loop( scalar_t time_step )
         glVertex2f(getparam_x_resolution(), getparam_y_resolution());
         glVertex2f(0, getparam_y_resolution());
         glEnd();
+        /* Fade through the original menu colour while the next course loads. */
+        glColor4f(ui_background_colour.r, ui_background_colour.g, ui_background_colour.b,
+                  1.0f - race_preview_visibility());
+        glBegin(GL_QUADS);
+        glVertex2f(0, 0);
+        glVertex2f(getparam_x_resolution(), 0);
+        glVertex2f(getparam_x_resolution(), getparam_y_resolution());
+        glVertex2f(0, getparam_y_resolution());
+        glEnd();
         glEnable(GL_TEXTURE_2D);
         glColor4f(1, 1, 1, 1);
     }

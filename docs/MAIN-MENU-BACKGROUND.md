@@ -71,9 +71,10 @@ contrast, and the small course thumbnail remains unchanged. The background
 follows the selected weather and mirror setting, including visual rain. With
 3D menu disabled, or while the course is unavailable/loading, the original
 menu background remains visible.
-The preview waits half a second after selection changes before loading, so
-scrolling through races does not immediately load each course. Loading is
-synchronous and may briefly pause the menu; starting the race reloads the
+When the selection changes, the previous scene fades to the menu colour; the
+new scene fades in after loading. A short debounce avoids loading every course
+while scrolling, and returning to the displayed course reverses the fade.
+Loading is synchronous and may briefly pause the menu; starting the race reloads the
 selected course safely. The preview does not simulate Tux, alter cup progress,
 or change track physics. Other menu settings such as the remaster toggles still
 apply. The flyover uses the same course data and rendering as the game.

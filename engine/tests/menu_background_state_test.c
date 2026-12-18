@@ -74,13 +74,21 @@ int main(int argc, char **argv)
         memcmp(&g_game.race, &original, sizeof(original)) || g_game.player[0].score != 1234) return 8;
     race_preview_prepare();
     if (loads != 3) return 9;
-    /* A changed course/condition immediately hides the old inset and restarts debounce. */
+    race_preview_sync(.15); race_preview_sync(.15);
+    if (race_preview_visibility() < .99) return 13;
+    /* A changed selection retains the old scene while fading out. */
     g_game.race.course = "bunny_hill";
     g_game.race.conditions = RACE_CONDITIONS_RAIN;
     g_game.race.mirrored = False;
     expected_course = "bunny_hill"; expected_conditions = RACE_CONDITIONS_RAIN;
     race_preview_sync(0.1);
-    if (preview_loaded) return 10;
+    if (!preview_loaded || race_preview_visibility() >= 1 || race_preview_visibility() <= 0 ||
+        strcmp(preview_display_course, "contrib/ice_canyon")) return 10;
+    /* Returning to the displayed course reverses the fade without loading. */
+    g_game.race = original; race_preview_sync(.05);
+    if (!preview_selection_is_displayed() || loads != 3 || race_preview_visibility() <= .6) return 14;
+    g_game.race.course = "bunny_hill"; g_game.race.conditions = RACE_CONDITIONS_RAIN;
+    g_game.race.mirrored = False; race_preview_sync(.05);
     race_preview_sync(.25); race_preview_sync(.25); race_preview_prepare();
     if (loads != 4 || !preview_loaded || strcmp(g_game.race.course, "bunny_hill") ||
         g_game.race.conditions != RACE_CONDITIONS_RAIN) return 11;

@@ -143,13 +143,24 @@ void menu_background_draw(scalar_t time_step)
 static char preview_course[BUFF_LEN];
 static race_conditions_t preview_conditions;
 static bool_t preview_mirrored, preview_loaded, preview_attempted;
-static double preview_wait, preview_time;
+static double preview_wait, preview_time, preview_visibility;
+static char preview_display_course[BUFF_LEN];
+static race_conditions_t preview_display_conditions;
+static bool_t preview_display_mirrored;
+
+static bool_t preview_selection_is_displayed(void)
+{
+    return preview_loaded && !strcmp(preview_course, preview_display_course) &&
+        preview_conditions == preview_display_conditions &&
+        preview_mirrored == preview_display_mirrored;
+}
 
 void race_preview_reset(void)
 {
     preview_course[0] = '\0';
     preview_loaded = preview_attempted = False;
-    preview_wait = preview_time = 0;
+    preview_display_course[0] = '\0';
+    preview_wait = preview_time = preview_visibility = 0;
 }
 
 void race_preview_sync(scalar_t dt)
@@ -164,11 +175,14 @@ void race_preview_sync(scalar_t dt)
         strcpy(preview_course, course);
         preview_conditions = g_game.race.conditions;
         preview_mirrored = g_game.race.mirrored;
-        preview_loaded = preview_attempted = False;
-        preview_wait = preview_time = 0;
+        preview_attempted = False;
+        preview_wait = 0;
     } else if (dt > 0) {
         preview_wait += dt < 0.25 ? dt : 0.25;
     }
+    /* Keep rendering the old course during fade-out. Reversing direction when
+       the user returns to it prevents rapid scrolling from causing flashes. */
+    preview_visibility = race_preview_fade_step(preview_visibility, dt, preview_selection_is_displayed());
 }
 
 void race_preview_prepare(void)
@@ -177,7 +191,7 @@ void race_preview_prepare(void)
     int n;
     FILE *file;
     race_data_t saved;
-    if (!getparam_menu_3d_background() || !preview_course[0] || preview_attempted || preview_wait < 0.5) return;
+    if (!getparam_menu_3d_background() || !preview_course[0] || preview_attempted || preview_wait < RACE_PREVIEW_SETTLE_SECONDS || preview_visibility > 0 || preview_selection_is_displayed()) return;
     preview_attempted = True;
     n = snprintf(path, sizeof(path), "%s/courses/%s/course.tcl", getparam_data_dir(), preview_course);
     if (n < 0 || n >= (int)sizeof(path) || !(file = fopen(path, "rb"))) return;
@@ -194,9 +208,15 @@ void race_preview_prepare(void)
     /* The main menu's previous cached scene no longer describes GL data. */
     menu_background_reset();
     preview_loaded = True;
+    strcpy(preview_display_course, preview_course);
+    preview_display_conditions = preview_conditions;
+    preview_display_mirrored = preview_mirrored;
+    preview_visibility = 0;
     preview_time = 0;
     reset_time_step_clock();
 }
+
+scalar_t race_preview_visibility(void) { return (scalar_t)preview_visibility; }
 
 bool_t race_preview_draw(int x, int y, int width, int height, scalar_t dt)
 {
@@ -206,6 +226,7 @@ bool_t race_preview_draw(int x, int y, int width, int height, scalar_t dt)
     player_data_t camera;
     menu_camera_path_t path;
     point_t target;
+    race_data_t saved_race;
     if (!getparam_menu_3d_background() || !preview_loaded || width <= 0 || height <= 0 || screen_w <= 0 || screen_h <= 0) return False;
     if (dt > 0) preview_time += dt < 0.25 ? dt : 0.25;
     if (preview_time >= MENU_VIEW_SECONDS) preview_time = fmod(preview_time, MENU_VIEW_SECONDS);
@@ -230,6 +251,10 @@ bool_t race_preview_draw(int x, int y, int width, int height, scalar_t dt)
     gluPerspective(getparam_fov(), (scalar_t)width / height, NEAR_CLIP_DIST,
                    getparam_forward_clip_distance() + 5.0);
     glMatrixMode(GL_MODELVIEW); glPushMatrix();
+    saved_race = g_game.race;
+    g_game.race.course = preview_display_course;
+    g_game.race.conditions = preview_display_conditions;
+    g_game.race.mirrored = preview_display_mirrored;
     setup_fog();
     setup_view_matrix(&camera);
     setup_view_frustum(&camera, NEAR_CLIP_DIST, getparam_forward_clip_distance());
@@ -240,8 +265,9 @@ bool_t race_preview_draw(int x, int y, int width, int height, scalar_t dt)
     setup_course_lighting();
     render_course();
     draw_trees();
-    if (preview_conditions == RACE_CONDITIONS_RAIN || preview_conditions == RACE_CONDITIONS_STORM)
-        draw_rainfall(&camera, preview_time, preview_conditions == RACE_CONDITIONS_STORM);
+    if (preview_display_conditions == RACE_CONDITIONS_RAIN || preview_display_conditions == RACE_CONDITIONS_STORM)
+        draw_rainfall(&camera, preview_time, preview_display_conditions == RACE_CONDITIONS_STORM);
+    g_game.race = saved_race;
     glMatrixMode(GL_MODELVIEW); glPopMatrix();
     glMatrixMode(GL_PROJECTION); glPopMatrix();
     glMatrixMode(GL_MODELVIEW);

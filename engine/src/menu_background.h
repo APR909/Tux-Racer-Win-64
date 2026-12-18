@@ -9,6 +9,7 @@ void menu_background_prepare(void);
 void race_preview_reset(void);
 void race_preview_sync(scalar_t time_step);
 void race_preview_prepare(void);
+scalar_t race_preview_visibility(void);
 bool_t race_preview_draw(int x, int y, int width, int height, scalar_t time_step);
 
 #endif
