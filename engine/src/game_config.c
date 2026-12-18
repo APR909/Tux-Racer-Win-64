@@ -756,7 +756,7 @@ void init_game_configuration()
 
     INIT_PARAM_BOOL(
         new_race_music, True,
-        "# Include the three new tracks in the random race music selection." );
+        "# Include new race tracks and the Revamp menu music variant." );
 
     INIT_PARAM_BOOL( 
 	write_diagnostic_log, False ,

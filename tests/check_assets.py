@@ -34,6 +34,13 @@ for name in ("start1-jt", "options1-jt", "race1-jt", "race2-jt", "wonrace1-jt"):
     except (OSError, EOFError, wave.Error) as exc:
         errors.append(f"Cannot read WAV music {wav}: {exc}")
 
+try:
+    with wave.open(str(data / "music/start1-revamp.wav"), "rb") as f:
+        if (f.getnchannels(), f.getsampwidth(), f.getframerate(), f.getcomptype()) != (2, 2, 44100, "NONE") or f.getnframes() < 10*44100:
+            errors.append("Invalid Revamp menu music WAV")
+except (OSError, EOFError, wave.Error) as exc:
+    errors.append(f"Cannot read Revamp menu music WAV: {exc}")
+
 for n in range(1, 4):
     path = data / "music" / f"race-remix-{n}.wav"
     try:

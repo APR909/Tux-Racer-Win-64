@@ -47,6 +47,12 @@ if { [load_music_with_tracker_fallback start_screen start1-jt] } {
     tux_bind_music start_screen start_screen -1
 }
 
+# Optional processed variant of Joseph Toscano's original menu theme.
+if {[file isfile music/start1-revamp.wav] &&
+    ![catch {tux_load_music start_screen_revamp music/start1-revamp.wav} loaded] && $loaded} {
+    tux_bind_music start_screen_revamp start_screen_revamp -1
+}
+
 # Options screen
 if { [load_music_with_tracker_fallback options_screen options1-jt] } {
     tux_bind_music credits_screen options_screen -1

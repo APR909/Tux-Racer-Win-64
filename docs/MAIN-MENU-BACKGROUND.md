@@ -31,6 +31,11 @@ validate visual appearance, driver compatibility or performance.
 
 ## Main menu title
 
+The splash and main menu display the subtitle **Revamp** below the logo; it is
+hidden while Options is open to avoid crowding the controls. The Windows title
+bar also includes the subtitle while executable/product identity remains
+`Tux Racer Win` for compatibility with application detection.
+
 The main-menu logo is an extruded 3D mesh generated from the alpha silhouette
 of the original logo. Its front uses a 1024x512 RGBA upscale of the original
 256x128 texture; the blue sides have actual depth, and the logo rotates in 3D

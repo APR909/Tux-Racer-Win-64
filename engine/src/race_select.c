@@ -27,6 +27,7 @@
 #include "loop.h"
 #include "render_util.h"
 #include "audio.h"
+#include "menu_music.h"
 #include "gl_util.h"
 #include "keyboard.h"
 #include "multiplayer.h"
@@ -1143,7 +1144,7 @@ static void race_select_init(void)
     update_race_data();
     update_button_enabled_states();
 
-    play_music( "start_screen" );
+    play_menu_music();
 }
 
 

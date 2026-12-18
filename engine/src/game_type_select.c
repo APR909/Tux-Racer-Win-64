@@ -25,6 +25,7 @@
 #include "loop.h"
 #include "render_util.h"
 #include "audio.h"
+#include "menu_music.h"
 #include "gl_util.h"
 #include "keyboard.h"
 #include "multiplayer.h"
@@ -126,7 +127,7 @@ static void music_click_cb(button_t *button, void *userdata)
     (void)button; (void)userdata;
     setparam_music_volume(options_next_volume(getparam_music_enabled() ? getparam_music_volume() : 0));
     setparam_music_enabled(True);
-    if (!is_music_playing()) play_music("start_screen");
+    if (!is_music_playing()) play_menu_music();
     update_option_labels();
 }
 static void sound_click_cb(button_t *button, void *userdata)
@@ -169,6 +170,7 @@ static void new_music_click_cb(button_t *button, void *userdata)
 {
     (void)button; (void)userdata;
     setparam_new_race_music(!getparam_new_race_music());
+    play_menu_music();
     update_option_labels();
 }
 static void snowfall_click_cb(button_t *button, void *userdata)
@@ -398,7 +400,7 @@ static void game_type_select_init(void)
     menu_background_enter_main(g_game.prev_mode == SPLASH);
     title_elapsed = 0;
 
-    play_music( "start_screen" );
+    play_menu_music();
 }
 
 static void game_type_select_loop( scalar_t time_step )
@@ -428,7 +430,7 @@ static void game_type_select_loop( scalar_t time_step )
     }
 
     if (time_step > 0) title_elapsed += min(time_step, 0.1);
-    ui_draw_main_menu_decorations(title_elapsed, getparam_menu_title_motion());
+    ui_draw_main_menu_decorations(title_elapsed, getparam_menu_title_motion(), !options_visible);
 
     ui_draw();
 

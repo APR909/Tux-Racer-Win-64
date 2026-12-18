@@ -26,6 +26,7 @@
 #include "loop.h"
 #include "render_util.h"
 #include "audio.h"
+#include "menu_music.h"
 #include "gl_util.h"
 #include "keyboard.h"
 #include "multiplayer.h"
@@ -434,7 +435,7 @@ static void event_select_init(void)
 
     update_button_enabled_states();
 
-    play_music( "start_screen" );
+    play_menu_music();
 }
 
 static void event_select_loop( scalar_t time_step )

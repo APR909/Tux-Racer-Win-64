@@ -29,6 +29,10 @@ foreach scenario {wav_success wav_failure wav_error} {
                 }
             }
         }
+        set variant_binding [list start_screen_revamp start_screen_revamp -1]
+        if {([lsearch -exact $bindings $variant_binding] >= 0) != ($scenario eq "wav_success")} {
+            error "Incorrect menu variant binding in $scenario"
+        }
         foreach n {1 2 3} {
             set name racing_remix$n
             foreach ctx {intro racing paused} {

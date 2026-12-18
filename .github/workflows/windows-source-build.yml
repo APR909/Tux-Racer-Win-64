@@ -66,6 +66,8 @@ jobs:
         run: |
           set -euo pipefail
           cd engine/build/windows-msys2
+          gcc -std=c99 -Wall -Wextra ../../tests/menu_music_test.c -o menu_music_test.exe
+          ./menu_music_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/camera_distance_test.c -lm -o camera_distance_test.exe
           ./camera_distance_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/fish_effects_test.c -lm -o fish_effects_test.exe

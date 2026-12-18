@@ -5,7 +5,7 @@
 #include <stdio.h>
 int main(void)
 {
-    const char *paths[] = {"../../data/music/start1-jt.wav", "../../data/music/options1-jt.wav",
+    const char *paths[] = {"../../data/music/start1-jt.wav", "../../data/music/start1-revamp.wav", "../../data/music/options1-jt.wav",
         "../../data/music/race1-jt.wav", "../../data/music/race2-jt.wav", "../../data/music/wonrace1-jt.wav",
         "../../data/music/race-remix-1.wav", "../../data/music/race-remix-2.wav", "../../data/music/race-remix-3.wav"};
     unsigned i;
