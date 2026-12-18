@@ -385,7 +385,7 @@ static void game_type_select_init(void)
     button_set_click_event_cb(models_btn, models_click_cb, NULL);
     button_set_click_event_cb(options_back_btn, options_back_cb, NULL);
     show_options(False);
-    menu_background_reset();
+    menu_background_enter_main(g_game.prev_mode == SPLASH);
     title_elapsed = 0;
 
     play_music( "start_screen" );
@@ -454,8 +454,11 @@ static void game_type_select_loop( scalar_t time_step )
     /* Show the menu first, then prepare Tux's display lists once while the
        existing GL context is current. No track or game state is changed. */
     if (!spheres_preloaded) {
+        double started = getparam_write_diagnostic_log() ? get_clock_time() : 0;
         spheres_preloaded = True;
         preload_tux_sphere_lists();
+        if (getparam_write_diagnostic_log())
+            fprintf(stderr, "PERF tux_preload wall_ms=%.1f\n", (get_clock_time() - started)*1000.0);
     }
 }
 

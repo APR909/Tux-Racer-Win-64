@@ -1,6 +1,8 @@
 #ifndef TUXRACER_MENU_BACKGROUND_H
 #define TUXRACER_MENU_BACKGROUND_H
 void menu_background_reset(void);
+/* Only the immediate splash -> main-menu transition can reuse the course. */
+void menu_background_enter_main(bool_t from_splash);
 void menu_background_draw(scalar_t time_step);
 void menu_background_prepare(void);
 #endif

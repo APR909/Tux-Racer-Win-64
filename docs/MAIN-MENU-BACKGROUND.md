@@ -9,7 +9,8 @@ continue prompt. Other menus keep their original backgrounds.
 
 The course loader runs synchronously on the GL thread after a splash or menu
 frame is shown. First entry and changes between courses can briefly pause, particularly
-on slow systems. The race loader's cache is invalidated so the actual selected
+on slow systems. When entering the main menu directly from the splash, its
+already-loaded background is reused instead of loading it again. The race loader's cache is invalidated so the actual selected
 course is reloaded before play. The camera and temporary race settings do not
 change the player's score, lives, actual race or cup progression. This remains
 an experimental feature until tested with a real Windows OpenGL context.

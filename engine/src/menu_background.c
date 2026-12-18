@@ -29,6 +29,11 @@ void menu_background_reset(void)
     available = True;
 }
 
+void menu_background_enter_main(bool_t from_splash)
+{
+    if (!from_splash) menu_background_reset();
+}
+
 /* Called only after the menu has been presented. Course loading uses the
  * existing main-thread GL context. It is synchronous and can pause the menu. */
 void menu_background_prepare(void)
@@ -37,6 +42,7 @@ void menu_background_prepare(void)
     char path[BUFF_LEN];
     FILE *file;
     int written;
+    double started = 0;
     if (!getparam_menu_3d_background() || loaded || !available) return;
     written = snprintf(path, sizeof(path), "%s/courses/%s/course.tcl",
                        getparam_data_dir(), menu_courses[current_course]);
@@ -53,7 +59,12 @@ void menu_background_prepare(void)
     g_game.race.course = (char*)menu_courses[current_course];
     g_game.race.conditions = RACE_CONDITIONS_SUNNY;
     g_game.race.mirrored = False;
+    if (getparam_write_diagnostic_log()) started = get_clock_time();
     load_course(g_game.race.course);
+    if (getparam_write_diagnostic_log()) {
+        fprintf(stderr, "PERF menu_course_load course=%s wall_ms=%.1f\n",
+                menu_courses[current_course], (get_clock_time() - started) * 1000.0);
+    }
     g_game.race = saved_race;
     /* The race loader's cached pointer no longer identifies the loaded data. */
     loading_invalidate_cached_course();

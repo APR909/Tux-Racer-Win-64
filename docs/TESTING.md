@@ -114,3 +114,39 @@ If one music file cannot load, the other is used when available; if neither
 loads or audio is disabled, play remains silent. Selection uses its own PRNG,
 not the random sequence used by the game. CI tests selection, Tcl fallback and SDL_mixer WAV load/play/pause using a
 dummy audio driver, but does not listen to music or exercise a physical device.
+
+### First-race and menu performance diagnostics
+
+The main menu now reuses the course already loaded for the splash background
+when going straight from splash to menu. It still resets and reloads after
+other screens/races, and the race loader's cache remains invalidated. If the
+splash course has not yet loaded, the main menu loads it as before. This removes
+one redundant load; it does not prove or fix the reported first-race stutter.
+
+To investigate on Windows, use an extracted writable source-build package and
+back up `config/options.txt`. Close the game and set or add:
+
+```
+set write_diagnostic_log true
+```
+
+Start the game, wait for the splash background, enter the main menu, and run
+Bunny Hill twice with the same settings. Note when the stutter happens, then
+quit normally. The game writes `diagnostic_log.txt` in its working directory;
+search for lines beginning `PERF`. Share those lines and the game's resolution,
+window/full-screen setting, and whether 3D menu and remaster options were on.
+The complete diagnostic log also contains system and configuration details;
+review it before sharing. Restore `write_diagnostic_log false` (or the backup)
+afterward; diagnostic logging itself affects performance and overwrites the log
+on each run.
+
+`menu_course_load`, `race_course_load`, and `tux_preload` are wall times on the
+main thread. `mode_init` records mode setup. `frames` summarizes at most the
+first 120 frames of each mode entry (or fewer if the mode ends), including
+buffer swap and any work in that loop. `over_50ms` counts sampled frames whose
+wall time exceeded 50 ms. These are not GPU timings: OpenGL work can be
+asynchronous and buffer swaps may wait for vertical sync. Short freezes outside
+these sampled frames and pauses in event handling may be missed. Logging cannot
+identify the cause on its own; compare first and second attempts and a run with
+3D menu off. Automated tests cover aggregation and menu background scheduling,
+not actual performance or rendering.

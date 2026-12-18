@@ -106,6 +106,7 @@ void loading_init(void)
 void loading_loop( scalar_t time_step )
 {
     int width, height;
+    double started = 0;
     width = getparam_x_resolution();
     height = getparam_y_resolution();
 
@@ -132,15 +133,22 @@ void loading_loop( scalar_t time_step )
 
     winsys_swap_buffers();
 
+    if (getparam_write_diagnostic_log()) started = get_clock_time();
     if ( loaded_course == NULL ||
 	 loaded_course != g_game.race.course ||
 	 loaded_conditions != g_game.race.conditions ) 
     {
 	/* Load the course */
 	load_course( g_game.race.course );
+        if (getparam_write_diagnostic_log())
+            fprintf(stderr, "PERF race_course_load course=%s cached=0 wall_ms=%.1f\n",
+                    g_game.race.course, (get_clock_time() - started)*1000.0);
 
 	loaded_course = g_game.race.course;
 	loaded_conditions = g_game.race.conditions;
+    } else if (getparam_write_diagnostic_log()) {
+        fprintf(stderr, "PERF race_course_load course=%s cached=1 wall_ms=%.1f\n",
+                g_game.race.course, (get_clock_time() - started)*1000.0);
     }
 
     set_course_mirroring( g_game.race.mirrored );

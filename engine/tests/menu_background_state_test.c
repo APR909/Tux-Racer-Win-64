@@ -45,14 +45,21 @@ int main(int argc, char **argv)
         g_game.player[0].score != 1234 || g_game.player[0].lives != 3) return 1;
     menu_background_prepare();
     if (loads != 1) return 2;
+    menu_background_enter_main(True);
+    menu_background_prepare();
+    if (loads != 1 || invalidations != 1 || clocks != 1) return 5;
+    menu_background_enter_main(False);
+    menu_background_prepare();
+    if (loads != 2 || invalidations != 2 || clocks != 2 || unmirrors != 2 ||
+        memcmp(&g_game.race, &original, sizeof(original))) return 6;
     menu_background_reset();
     setparam_menu_3d_background(False);
     menu_background_prepare();
-    if (loads != 1) return 3;
+    if (loads != 2) return 3;
     setparam_menu_3d_background(True);
     setparam_data_dir("no_such_menu_background_data");
     menu_background_prepare();
-    if (loads != 1 || memcmp(&g_game.race, &original, sizeof(original))) return 4;
-    puts("Menu course scheduling preserves race state and invalidates race cache (no GL)");
+    if (loads != 2 || memcmp(&g_game.race, &original, sizeof(original))) return 4;
+    puts("Menu course reuse and invalidation preserve race state (no GL)");
     return 0;
 }
