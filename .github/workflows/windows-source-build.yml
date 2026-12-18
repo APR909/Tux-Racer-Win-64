@@ -80,7 +80,8 @@ jobs:
           ./bunny_effects_test.exe
           ./race_score_test.exe
           mkdir -p tournament-test/config
-          (cd tournament-test && ../tournament_progress_test.exe)
+          (cd tournament-test && ../tournament_progress_test.exe > progress.log 2>&1) || { rc=$?; echo "::error::Tournament test exit $rc: $(cat tournament-test/progress.log | tr '\r\n' ' ')"; exit "$rc"; }
+          cat tournament-test/progress.log
           ./bunny_runtime_test.exe > bunny-runtime.log 2>&1 || { echo "::error::Bunny runtime: $(grep MARK bunny-runtime.log | tail -n 1 | tr -d '\r\n')"; exit 1; }
           cat bunny-runtime.log
           mkdir -p options-test/config
