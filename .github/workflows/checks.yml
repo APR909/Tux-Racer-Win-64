@@ -13,6 +13,7 @@ jobs:
       - run: tclsh tests/menu_title.tcl
       - run: python3 tests/check_assets.py
       - run: python3 tests/options_font_metrics.py
+      - run: python3 tests/race_background_layout.py
   windows-package:
     runs-on: windows-latest
     steps:

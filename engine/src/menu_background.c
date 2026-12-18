@@ -138,7 +138,7 @@ void menu_background_draw(scalar_t time_step)
     }
 }
 
-/* A separate selected-course inset. A quiet period avoids loading every map
+/* A separate selected-course background. A quiet period avoids loading every map
  * while scrolling; all GL/course work stays on the main thread after swap. */
 static char preview_course[BUFF_LEN];
 static race_conditions_t preview_conditions;

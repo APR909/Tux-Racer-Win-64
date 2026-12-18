@@ -1204,6 +1204,23 @@ static void race_select_loop( scalar_t time_step )
 
     clear_rendering_context();
 
+    /* Show the selected course behind the entire menu, not in its thumbnail.
+       A translucent tint keeps the existing white labels readable. */
+    if (race_preview_draw(0, 0, getparam_x_resolution(), getparam_y_resolution(), time_step)) {
+        set_gl_options(GUI);
+        ui_setup_display();
+        glDisable(GL_TEXTURE_2D);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glColor4f(0.03f, 0.07f, 0.14f, 0.42f);
+        glBegin(GL_QUADS);
+        glVertex2f(0, 0);
+        glVertex2f(getparam_x_resolution(), 0);
+        glVertex2f(getparam_x_resolution(), getparam_y_resolution());
+        glVertex2f(0, getparam_y_resolution());
+        glEnd();
+        glEnable(GL_TEXTURE_2D);
+        glColor4f(1, 1, 1, 1);
+    }
     ui_setup_display();
 
     if (getparam_ui_snow()) {
@@ -1217,14 +1234,6 @@ static void race_select_loop( scalar_t time_step )
 
     set_widget_positions_and_draw_decorations();
 
-    {
-        int w = getparam_x_resolution(), h = getparam_y_resolution();
-        int y_org = h/2 - 155;
-        if (y_org + 310 > h - 128) y_org = h - 128 - 310;
-        race_preview_draw(w/2 - 230 + 460 - 136,
-                          y_org + 70 - (g_game.practicing ? 0 : RACE_PREVIEW_EVENT_OFFSET),
-                          132, 99, time_step);
-    }
     ui_draw();
 
     reshape( getparam_x_resolution(), getparam_y_resolution() );

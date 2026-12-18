@@ -64,11 +64,13 @@ animation uses the existing splash music and does not need audio to function.
 
 ## Race selection preview
 
-With **3D menu** enabled, the small course thumbnail in both Practice and Event
-race selection becomes a looping, live 3D flyover of the selected course, not
-prerecorded video or automated gameplay. It follows the selected weather and
-mirror setting, including visual rain. With 3D menu disabled, or while the
-course is unavailable/loading, the original static thumbnail remains visible.
+With **3D menu** enabled, both Practice and Event race selection display a
+looping, live 3D flyover of the selected course behind the menu controls, not
+prerecorded video or automated gameplay. A translucent tint preserves text
+contrast, and the small course thumbnail remains unchanged. The background
+follows the selected weather and mirror setting, including visual rain. With
+3D menu disabled, or while the course is unavailable/loading, the original
+menu background remains visible.
 The preview waits half a second after selection changes before loading, so
 scrolling through races does not immediately load each course. Loading is
 synchronous and may briefly pause the menu; starting the race reloads the
