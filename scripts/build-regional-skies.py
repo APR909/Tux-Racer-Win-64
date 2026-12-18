@@ -1,4 +1,4 @@
-"""Convert two AI-generated panoramas into 512px cubemaps (Pillow, NumPy).
+"""Convert two AI-generated panoramas into 1024px cubemaps (Pillow, NumPy).
 The source is remapped equirectangularly; it is not an actual 360° photograph.
 """
 from pathlib import Path
@@ -7,7 +7,7 @@ from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
 out = root / 'data/courses/bunny_hill/remaster'
-size = 512
+size = 1024
 coord = 2 * (np.arange(size, dtype=np.float32) + .5) / size - 1
 x, y = np.meshgrid(coord, -coord)
 one = np.ones_like(x)

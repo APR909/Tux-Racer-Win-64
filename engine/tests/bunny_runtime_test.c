@@ -23,8 +23,7 @@ static int load_image_cb(ClientData unused, Tcl_Interp *ip, int argc, const char
     else { Tcl_SetResult(ip, "unexpected image command arguments", TCL_STATIC); return TCL_ERROR; }
     image = ImageLoad((char *)path);
     if (!image || !((image->sizeX == 512 && image->sizeY == 512) ||
-                    (image->sizeX == 1024 && image->sizeY == 1024) ||
-                    (image->sizeX == 2048 && image->sizeY == 2048)) ||
+                    (image->sizeX == 1024 && image->sizeY == 1024)) ||
         (image->sizeZ != 3 && image->sizeZ != 4)) {
         Tcl_AppendResult(ip, "Cannot decode pilot image: ", path, NULL);
         if (image) { free(image->data); free(image); }

@@ -119,7 +119,7 @@ for prefix in ("sky_hd", "sky_storm"):
             header = f.read(12)
         if path.stat().st_size != 512 + 1024*1024*3 or struct.unpack(">HBBHHHH", header) != (474, 0, 1, 3, 1024, 1024, 3):
             errors.append(f"Invalid HD sky face {path}")
-for prefix, size in (("sky_forest", 2048), ("sky_glacier", 512)):
+for prefix in ("sky_forest", "sky_glacier"):
     for face in ("front", "back", "left", "right", "top", "bottom"):
         path = data / "courses/bunny_hill/remaster" / f"{prefix}_{face}.rgb"
         if not path.is_file():
@@ -127,7 +127,7 @@ for prefix, size in (("sky_forest", 2048), ("sky_glacier", 512)):
             continue
         with path.open("rb") as f:
             header = f.read(12)
-        if path.stat().st_size != 512 + size*size*3 or struct.unpack(">HBBHHHH", header) != (474, 0, 1, 3, size, size, 3):
+        if path.stat().st_size != 512 + 1024*1024*3 or struct.unpack(">HBBHHHH", header) != (474, 0, 1, 3, 1024, 1024, 3):
             errors.append(f"Invalid regional sky face {path}")
 icon = data / "remaster/weather_icons.rgb"
 if not icon.is_file():
