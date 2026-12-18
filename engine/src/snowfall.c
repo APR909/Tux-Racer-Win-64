@@ -2,6 +2,7 @@
 #include "tuxracer.h"
 #include "snowfall.h"
 #include "snowfall_logic.h"
+#include "fish_effects_logic.h"
 
 void draw_bunny_snowfall(player_data_t *player, scalar_t elapsed)
 {
@@ -19,7 +20,7 @@ void draw_bunny_snowfall(player_data_t *player, scalar_t elapsed)
     glPointSize(2.5f);
     glColor4f(0.94f, 0.97f, 1.0f, 0.8f);
     glBegin(GL_POINTS);
-    for (i = 0; i < 360; ++i) {
+    for (i = 0; i < REMASTER_SNOWFLAKE_COUNT; ++i) {
         snowfall_point p = snowfall_position(i, elapsed, player->view.pos.x,
                                              player->view.pos.y, player->view.pos.z);
         glVertex3f((GLfloat)p.x, (GLfloat)p.y, (GLfloat)p.z);

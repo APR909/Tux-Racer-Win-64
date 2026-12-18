@@ -102,6 +102,11 @@ if { [tux_load_sound fish_pickup_sound_1 sounds/fish_pickup1.wav]&&
 				 fish_pickup_sound_3
 }
 
+# Optional cue when the event fish requirement is reached.
+if {[file isfile sounds/fish_goal.wav] && [tux_load_sound fish_goal_sound sounds/fish_goal.wav]} {
+    tux_bind_sounds fish_goal fish_goal_sound
+}
+
 # Snow Sliding
 if { [tux_load_sound snow_sound sounds/tux_on_snow1.wav] } {
     tux_bind_sounds snow_sound snow_sound
@@ -223,6 +228,13 @@ tux_bind_texture wind_button wind_button
 if {[file isfile remaster/arena_logo.rgb]} {
     if {![catch {tux_load_texture arena_intro remaster/arena_logo.rgb 0}]} {
         tux_bind_texture arena_intro arena_intro
+    }
+}
+
+# Optional visual-only sprites; missing files leave the original visuals intact.
+foreach {name path} {herring_open remaster/herring_open.rgb cloud_puff remaster/cloud_puff.rgb} {
+    if {[file isfile $path] && ![catch {tux_load_texture $name $path 0}]} {
+        tux_bind_texture $name $name
     }
 }
 

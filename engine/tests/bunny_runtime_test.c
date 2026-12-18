@@ -49,6 +49,15 @@ int main(int argc, char **argv)
     ip = Tcl_CreateInterp();
     g_game.tcl_interp = ip;
     {
+        IMAGE *fish = ImageLoad("data/remaster/herring_open.rgb");
+        IMAGE *cloud = ImageLoad("data/remaster/cloud_puff.rgb");
+        if (!fish || !cloud || fish->sizeX != 256 || fish->sizeY != 256 || fish->sizeZ != 4 ||
+            cloud->sizeX != 256 || cloud->sizeY != 256 || cloud->sizeZ != 4) {
+            fprintf(stderr, "Fish/cloud SGI decoding failed\n"); return 1;
+        }
+        free(fish->data); free(fish); free(cloud->data); free(cloud);
+    }
+    {
         IMAGE *arena = ImageLoad("data/remaster/arena_logo.rgb");
         if (!arena || arena->sizeX != 512 || arena->sizeY != 512 || arena->sizeZ != 4) {
             fprintf(stderr, "Arena logo SGI decoding failed\n"); return 1;

@@ -58,6 +58,25 @@ for course in courses:
     if not (course.parent / "trees.rgb").is_file():
         errors.append(f"{course.relative_to(root)}: missing trees.rgb")
 
+# Visual sprites must be RGBA SGI with meaningful transparency.
+for asset in ("herring_open.rgb", "cloud_puff.rgb"):
+    path = data / "remaster" / asset
+    if not path.is_file():
+        errors.append(f"Missing effect sprite {path}")
+        continue
+    raw = path.read_bytes()
+    if (len(raw) != 512 + 256*256*4 or
+        struct.unpack(">HBBHHHH", raw[:12]) != (474, 0, 1, 3, 256, 256, 4)):
+        errors.append(f"Invalid effect sprite {path}")
+    elif 0 not in raw[512+3*256*256:] or max(raw[512+3*256*256:]) == 0:
+        errors.append(f"Effect sprite lacks transparent/visible pixels {path}")
+try:
+    with wave.open(str(data / "sounds/fish_goal.wav"), "rb") as cue:
+        if (cue.getnchannels(), cue.getsampwidth(), cue.getframerate()) != (1, 2, 44100) or cue.getnframes() < 4410:
+            errors.append("Invalid fish goal cue format")
+except (OSError, EOFError, wave.Error) as exc:
+    errors.append(f"Cannot read fish goal cue: {exc}")
+
 # Optional Arena intro texture is packaged for source builds.
 arena_logo = data / "remaster/arena_logo.rgb"
 if not arena_logo.is_file():

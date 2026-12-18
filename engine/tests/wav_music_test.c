@@ -27,5 +27,16 @@ int main(void)
         Mix_FreeMusic(music);
         printf("Loaded, played and paused %s\n", paths[i]);
     }
+    {
+        Mix_Chunk *cue = Mix_LoadWAV("../../data/sounds/fish_goal.wav");
+        int channel;
+        if (!cue) { fprintf(stderr, "Cannot load fish cue: %s\n", Mix_GetError()); return 1; }
+        channel = Mix_PlayChannel(-1, cue, 0);
+        if (channel < 0) { fprintf(stderr, "Cannot play fish cue: %s\n", Mix_GetError()); return 1; }
+        SDL_Delay(50);
+        Mix_HaltChannel(channel);
+        Mix_FreeChunk(cue);
+        puts("Loaded and played fish requirement cue");
+    }
     Mix_CloseAudio(); SDL_Quit(); return 0;
 }
