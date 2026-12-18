@@ -102,11 +102,15 @@ other courses, and switching modes; no interactive GL test is performed in CI.
 
 ### Random original race music
 
-Each new race attempt chooses independently between `race1-jt.it` and
-`race2-jt.it`; repeats are possible. Intro, racing, pause and resume should
+Each new race attempt chooses independently between `race1-jt.wav` and
+`race2-jt.wav`; repeats are possible. All five original tracker music files
+are rendered to 44.1 kHz, 16-bit stereo PCM WAV and retained alongside the WAVs.
+Each track falls back to its `.it` file if its WAV is missing or fails to load;
+rendering may differ subtly from the game's original tracker playback and loop
+boundaries should be checked by listening. Intro, racing, pause and resume should
 keep that attempt's selection. Check multiple attempts in tournament and
 practice, including disabled intro, pause/resume, mute and volume changes.
 If one music file cannot load, the other is used when available; if neither
 loads or audio is disabled, play remains silent. Selection uses its own PRNG,
-not the random sequence used by the game. CI tests selection and Tcl bindings,
-but does not listen to music or exercise an actual audio device.
+not the random sequence used by the game. CI tests selection, Tcl fallback and SDL_mixer WAV load/play/pause using a
+dummy audio driver, but does not listen to music or exercise a physical device.

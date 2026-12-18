@@ -66,6 +66,12 @@ jobs:
         run: |
           set -euo pipefail
           cd engine/build/windows-msys2
+          gcc -std=c99 -Wall -Wextra ../../tests/wav_music_test.c -lSDL2_mixer -lSDL2 -o wav_music_test.exe
+          ./wav_music_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/arena_intro_test.c -o arena_intro_test.exe
+          ./arena_intro_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/menu_title_test.c -lm -o menu_title_test.exe
+          ./menu_title_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/race_music_test.c -o race_music_test.exe
           ./race_music_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/menu_background_test.c -lm -o menu_background_test.exe

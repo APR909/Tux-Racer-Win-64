@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 import struct
+import wave
 
 root = Path(__file__).resolve().parents[1]
 data = root / "data"
@@ -20,6 +21,19 @@ for command, path in startup_assets:
     if not (data / path).is_file():
         errors.append(f"{command}: missing {path}")
 
+# WAV music is uncompressed stereo PCM; originals remain for fallback.
+for name in ("start1-jt", "options1-jt", "race1-jt", "race2-jt", "wonrace1-jt"):
+    wav = data / "music" / (name + ".wav")
+    original = data / "music" / (name + ".it")
+    if not original.is_file():
+        errors.append(f"Missing original tracker music: {original}")
+    try:
+        with wave.open(str(wav), "rb") as f:
+            if (f.getnchannels(), f.getsampwidth(), f.getframerate(), f.getcomptype()) != (2, 2, 44100, "NONE") or f.getnframes() < 44100:
+                errors.append(f"Invalid WAV music format or duration: {wav}")
+    except (OSError, EOFError, wave.Error) as exc:
+        errors.append(f"Cannot read WAV music {wav}: {exc}")
+
 # Course elevation, terrain and tree maps are loaded relative to each course.
 courses = list((data / "courses").rglob("course.tcl"))
 if not courses:
@@ -34,6 +48,30 @@ for course in courses:
             errors.append(f"{course.relative_to(root)}: {command} missing {filename}")
     if not (course.parent / "trees.rgb").is_file():
         errors.append(f"{course.relative_to(root)}: missing trees.rgb")
+
+# Optional Arena intro texture is packaged for source builds.
+arena_logo = data / "remaster/arena_logo.rgb"
+if not arena_logo.is_file():
+    errors.append("Missing Arena intro logo")
+else:
+    arena_raw = arena_logo.read_bytes()
+    if (len(arena_raw) != 512 + 512 * 512 * 4 or
+        struct.unpack(">HBBHHHH", arena_raw[:12]) != (474, 0, 1, 3, 512, 512, 4)):
+        errors.append("Invalid Arena logo SGI texture")
+    elif 0 not in arena_raw[512+3*512*512:] or 255 not in arena_raw[512+3*512*512:]:
+        errors.append("Arena logo must include transparent and opaque pixels")
+
+# High-resolution logo retains original RGBA format and aspect ratio.
+logo = data / "remaster/menu_title_hd.rgb"
+if not logo.is_file():
+    errors.append("Missing HD menu title")
+else:
+    raw_logo = logo.read_bytes()
+    if (len(raw_logo) != 512 + 1024 * 512 * 4 or
+        struct.unpack(">HBBHHHH", raw_logo[:12]) != (474, 0, 1, 3, 1024, 512, 4)):
+        errors.append("Invalid HD menu title SGI texture")
+    elif 0 not in raw_logo[512 + 3 * 1024 * 512:] or 255 not in raw_logo[512 + 3 * 1024 * 512:]:
+        errors.append("HD menu title alpha channel lacks transparent or opaque pixels")
 
 # The optional Bunny Hill profile uses uncompressed 8-bit, three-channel SGI
 # images supported by the engine's image loader. Check headers and payloads.

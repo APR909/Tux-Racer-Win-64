@@ -48,6 +48,22 @@ int main(int argc, char **argv)
     Tcl_FindExecutable(argv[0]);
     ip = Tcl_CreateInterp();
     g_game.tcl_interp = ip;
+    {
+        IMAGE *arena = ImageLoad("data/remaster/arena_logo.rgb");
+        if (!arena || arena->sizeX != 512 || arena->sizeY != 512 || arena->sizeZ != 4) {
+            fprintf(stderr, "Arena logo SGI decoding failed\n"); return 1;
+        }
+        free(arena->data);
+        free(arena);
+    }
+    {
+        IMAGE *logo = ImageLoad("data/remaster/menu_title_hd.rgb");
+        if (!logo || logo->sizeX != 1024 || logo->sizeY != 512 || logo->sizeZ != 4) {
+            fprintf(stderr, "HD menu logo SGI decoding failed\n"); return 1;
+        }
+        free(logo->data);
+        free(logo);
+    }
     /* Match main.c: no Tcl_Init, hence no Tcl startup-script math functions. */
     init_game_configuration();
     register_game_config_callbacks(ip);

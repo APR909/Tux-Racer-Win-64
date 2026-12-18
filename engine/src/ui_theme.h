@@ -33,6 +33,8 @@ extern colour_t ui_highlight_colour;
 extern colour_t ui_disabled_colour;
 
 void ui_draw_menu_decorations();
+void ui_draw_main_menu_decorations(scalar_t elapsed, bool_t motion);
+void ui_draw_splash_title(scalar_t elapsed, bool_t motion);
 
 #endif /* UI_THEME_H */
 
