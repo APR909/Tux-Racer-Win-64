@@ -123,7 +123,7 @@ jobs:
           mkdir -p tournament-test/config
           (cd tournament-test && ../tournament_progress_test.exe > progress.log 2>&1) || { rc=$?; echo "::error::Tournament test exit $rc: $(cat tournament-test/progress.log | tr '\r\n' ' ')"; exit "$rc"; }
           cat tournament-test/progress.log
-          ./bunny_runtime_test.exe > bunny-runtime.log 2>&1 || { echo "::error::Bunny runtime: $(grep MARK bunny-runtime.log | tail -n 1 | tr -d '\r\n')"; exit 1; }
+          ./bunny_runtime_test.exe > bunny-runtime.log 2>&1 || { echo "::error::Bunny runtime: $(tail -n 8 bunny-runtime.log | tr '\r\n' ' ')"; exit 1; }
           cat bunny-runtime.log
           mkdir -p options-test/config
           (cd options-test && ../options_config_test.exe defaults && ../options_config_test.exe write && ../options_config_test.exe read)
