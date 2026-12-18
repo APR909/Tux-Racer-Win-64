@@ -48,8 +48,8 @@ foreach weather {sunny cloudy night rain storm} {
             if {[lsearch -exact $skyloads [list bunny_weather_$face remaster/sky_storm_${face}.rgb 0]] < 0 ||
                 [lsearch -exact $skybinds [list sky_$face bunny_weather_$face]] < 0} {error "Missing storm sky $face"}
         }
-    } elseif {[llength $lights] != 0 || [llength $fogs] != 0 || [llength $skyloads] != 1 || [llength $skybinds] != 1} {
-        error "Unexpected $weather sky or lighting override"
+    } elseif {[llength $lights] != 1 || [llength $fogs] != 1 || [llength $skyloads] != 1 || [llength $skybinds] != 1} {
+        error "Wrong $weather lighting or unexpected sky override"
     }
     if {[lsearch -exact $skyloads [list bunny_fir remaster/tree_fir.rgb 0]] < 0 ||
         [lsearch -exact $skybinds [list tree1 bunny_fir]] < 0} {error "Tree visual missing"}
@@ -89,3 +89,28 @@ if {[llength $skyloads] != 0 || [llength $skybinds] != 0 || [llength $lights] !=
     error "Rain missing HD sky should keep original cloudy binding"
 }
 puts "HD weather asset fallback checks passed"
+
+# Regional sunny skies are selected by course, with a complete-set fallback.
+rename file {}
+rename weather_real_file file
+set models 0; set weather sunny
+foreach {course prefix} {bunny_hill sky_hd_ twisty_slope sky_forest_ frozen_river sky_glacier_ contrib/ice_canyon sky_glacier_} {
+    set ::tux_remaster_course $course
+    set textures {}; set lights {}; set fogs {}; set skyloads {}; set skybinds {}
+    source remaster/visuals.tcl
+    foreach face {front back left right top bottom} {
+        if {[lsearch -exact $skyloads [list bunny_sky_$face remaster/${prefix}${face}.rgb 0]] < 0} {error "Wrong sky for $course: $face"}
+    }
+}
+rename file weather_real_file
+proc file {subcmd args} {
+    if {$subcmd eq "isfile" && [string match "remaster/sky_forest_*" [lindex $args 0]]} {return 0}
+    return [uplevel 1 [list weather_real_file $subcmd {*}$args]]
+}
+set ::tux_remaster_course twisty_slope
+set textures {}; set lights {}; set fogs {}; set skyloads {}; set skybinds {}
+source remaster/visuals.tcl
+foreach face {front back left right top bottom} {
+    if {[lsearch -exact $skyloads [list bunny_sky_$face remaster/sky_hd_${face}.rgb 0]] < 0} {error "Missing regional fallback $face"}
+}
+puts "Regional sky selection and fallback checks passed"

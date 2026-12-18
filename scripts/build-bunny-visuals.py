@@ -19,6 +19,10 @@ for name in ("snow", "ice"):
     base.paste(ImageOps.flip(ImageOps.mirror(tile)), (SIZE // 2, SIZE // 2))
     base.save(OUT / f"{name}.rgb", format="SGI", compression="raw")
 
+# Add reproducible fine surface detail after producing the base tiles.
+import runpy
+runpy.run_path(str(ROOT / "scripts/build-snow-surfaces.py"))
+
 panorama = Image.open(SOURCE / "bunny_panorama.png").convert("RGB")
 w, h = panorama.size
 src = panorama.load()

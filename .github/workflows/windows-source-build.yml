@@ -85,6 +85,8 @@ jobs:
           cd engine/build/windows-msys2
           gcc -std=c99 -Wall -Wextra ../../tests/weather_effects_test.c -lm -o weather_effects_test.exe
           ./weather_effects_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/remaster_visual_test.c -lm -o remaster_visual_test.exe
+          ./remaster_visual_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/menu_music_test.c -o menu_music_test.exe
           ./menu_music_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/camera_distance_test.c -lm -o camera_distance_test.exe

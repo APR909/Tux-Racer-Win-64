@@ -488,7 +488,10 @@ void draw_trees()
 
     glTexEnvf( GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE );
     set_material( white, black, 1.0 );
-    
+    if (realistic_trees) {
+        glEnable(GL_COLOR_MATERIAL);
+        glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
+    }
     for (i = 0; i< numTrees; i++ ) {
 
 	if ( clip_course ) {
@@ -509,6 +512,11 @@ void draw_trees()
 	    glBindTexture( GL_TEXTURE_2D, texture_id );
 	}
 
+        if (realistic_trees) {
+            /* Stable colour variation only; dimensions and collision stay fixed. */
+            float tint = .88f + (float)((unsigned)i * 37U % 9U) * .015f;
+            glColor4f(tint*.97f, tint, tint*.98f, 1.0f);
+        }
         glPushMatrix();
         glTranslatef( treeLocs[i].ray.pt.x, treeLocs[i].ray.pt.y, 
                       treeLocs[i].ray.pt.z );
@@ -562,6 +570,11 @@ void draw_trees()
         glPopMatrix();
     } 
 
+    if (realistic_trees) {
+        glDisable(GL_COLOR_MATERIAL);
+        glColor4f(1, 1, 1, 1);
+        set_material(white, black, 1.0);
+    }
     itemLocs = get_item_locs();
     numItems = get_num_items();
 

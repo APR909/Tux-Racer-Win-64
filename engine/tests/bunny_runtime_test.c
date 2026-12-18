@@ -115,6 +115,7 @@ int main(int argc, char **argv)
                 fprintf(stderr, "%s asset directory: %s\n", others[c], Tcl_GetStringResult(ip)); return 1;
             }
             Tcl_SetVar(ip, "weather", "sunny", TCL_GLOBAL_ONLY);
+            Tcl_SetVar(ip, "tux_remaster_course", others[c], TCL_GLOBAL_ONLY);
             image_count = 0;
             if (Tcl_EvalFile(ip, "remaster/visuals.tcl") != TCL_OK || image_count != 9) {
                 fprintf(stderr, "%s shared profile failed: %s (images: %d)\n",
@@ -123,6 +124,7 @@ int main(int argc, char **argv)
             if (Tcl_Eval(ip, "cd ../..") != TCL_OK) return 1;
         }
         if (Tcl_Eval(ip, "cd courses/bunny_hill") != TCL_OK) return 1;
+        Tcl_UnsetVar(ip, "tux_remaster_course", TCL_GLOBAL_ONLY);
     }
     /* Also exercise the sunny profile without models and with a short clip. */
     setparam_realistic_models(False);

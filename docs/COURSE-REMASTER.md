@@ -1,11 +1,13 @@
 # Shared course remaster: first pass
 
-The twelve other bundled courses reuse Bunny Hill's existing snow, ice,
-evergreen and sunny mountain sky assets, lighting and fog profile. This is a
-shared visual pass, **not** twelve individually authored landscapes or new 3D
-meshes. The five original and eight contributed courses keep their own scripts,
+The twelve other bundled courses reuse the snow, ice and evergreen assets and
+a shared lighting profile. Sunny backgrounds use three landscape groups: the
+existing Bunny Hill panorama, a forest panorama and a glacier panorama. These
+are shared visual assets, **not** thirteen individually authored landscapes or
+new 3D meshes. The five original and eight contributed courses keep their own scripts,
 heightmaps, terrain and item placement, friction, track layout and collision
-geometry. Cloudy and night retain their original sky and lighting. The higher
+geometry. Cloudy and night retain their original skies with adjusted remaster
+lighting and haze. The higher
 Bunny Hill terrain detail remains limited to Bunny Hill to avoid an unmeasured
 performance cost on the other, differently sized tracks.
 
@@ -69,18 +71,20 @@ accidentally changing weather.
 The remaster has 1024x1024 sunny and overcast cube faces, generated from the
 existing 1774x887 mountain panorama by `scripts/build-hd-weather-sky.py`
 (Pillow and NumPy). This is a higher-resolution resampling of the same source,
-not newly painted HD detail. Bundled maps share this panorama; they do not each
-have a unique background. The existing remaster toggles control whether those
-sky/lighting changes are used. Sunny falls back to the old 512px remaster sky
+not newly painted HD detail. Forest and glacier groups use additional 512px
+faces made from AI-generated 1774×887 source panoramas, resampled and blended
+at the horizontal seam; they are shared between maps, not unique to each map.
+The existing remaster toggles control whether those sky/lighting changes are used. Sunny falls back to the old 512px remaster sky
 if the HD set is incomplete; wet weather keeps the original cloudy sky if its
 HD set is incomplete. Cloudy and Night use their original skies.
 
 Rain and Storm both render moving streaks; Storm is darker and denser. The
 remaster profile gives them cooler lighting and fog, while disabling remaster
 uses the original cloudy lighting. They are visual-only: friction, collisions,
-requirements, time and course layout are unchanged. They do not add thunder,
-flashes or rain audio. Rain is independent of the **Race snow** toggle, and
-snow particles are suppressed in rainy weather. Effects are bounded and do not
+requirements, time and course layout are unchanged. Storm now has brief,
+low-intensity screen flashes on remastered courses when **Snow spray** is on;
+turn Snow spray off to disable them. There is no thunder or rain audio. Rain is
+independent of the **Race snow** toggle, and snow particles are suppressed in rainy weather. Effects are bounded and do not
 consume gameplay RNG, but HD textures and rain may affect performance.
 
 Automated tests cover weather parsing, sky assets, Tcl bindings/fallback and
@@ -88,3 +92,30 @@ rain position limits, not actual OpenGL. On Windows, test all five states on
 practice maps, both remaster toggles, switching weather and courses, 3D menu,
 paused/intro, mirrored races, and completed/incomplete cups. Check visibility,
 framerate and sky seams; test loading with one optional HD face removed as well.
+
+
+## Additional visual pass
+
+The remaster now adds fine, tileable snow/ice texture detail; subtle variations
+in tree colour without changing tree size or collisions; tuned Tux materials
+without changing its model hierarchy; and a soft ground-contact shadow under
+Tux. The latter is controlled by the existing shadow, model and course-remaster
+settings. Cloudy and night lighting and fog have been adjusted. In races, a
+small speed- and terrain-dependent visual spray appears on snow or ice when
+**Snow spray** and the corresponding course remaster are enabled. It uses no
+physics RNG. The existing track marks remain in use.
+
+The new forest and glacier skies are generated AI artwork rather than actual
+360-degree photographs. They are grouped by course and only replace the sunny
+sky; bad or missing regional faces fall back to the previous complete sky set.
+`scripts/build-regional-skies.py` and `scripts/build-snow-surfaces.py` rebuild
+these assets using Pillow and NumPy. Storm flashes are visual only and can be
+disabled using **Snow spray**. There is no simulated accumulating snow, no new
+3D tree/rock mesh, no real dynamic shadow map, and no individually painted
+background for every map.
+
+Headless tests check weather values, effects bounds, asset formats and course
+profile selection, but cannot verify actual rendering or GPU performance. On
+Windows, test every course and weather, fog and seams, shadow on slopes and
+jumps, spray on snow/ice/rock, storm flashes, switching maps, mirrored courses,
+options off/on and frame rate. These effects are experimental pending that test.

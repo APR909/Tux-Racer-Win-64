@@ -30,11 +30,30 @@ if {[tux_get_race_conditions] eq "sunny"} {
     unset bunny_clip bunny_fog_start
     set bunny_faces {front back left right top bottom}
     set bunny_sky_prefix sky_hd_
+    # Two additional landscapes shared by related maps; the original Bunny
+    # panorama remains the default if no identity or an asset is available.
+    if {[info exists ::tux_remaster_course]} {
+        switch -- $::tux_remaster_course {
+            twisty_slope - bumpy_ride - contrib/ingos_speedway - contrib/jools_big_mountain - contrib/twin_paths {
+                set bunny_sky_prefix sky_forest_
+            }
+            frozen_river - path_of_daggers - contrib/downhill_fear - contrib/ice_canyon - contrib/nebula - contrib/penguins_cant_fly - contrib/sentinel_towers {
+                set bunny_sky_prefix sky_glacier_
+            }
+        }
+    }
     set bunny_hd_available 1
     foreach face $bunny_faces {
         if {![file isfile "remaster/${bunny_sky_prefix}${face}.rgb"]} {set bunny_hd_available 0}
     }
-    if {!$bunny_hd_available} {set bunny_sky_prefix sky_}
+    if {!$bunny_hd_available} {
+        set bunny_sky_prefix sky_hd_
+        set bunny_hd_available 1
+        foreach face $bunny_faces {
+            if {![file isfile "remaster/${bunny_sky_prefix}${face}.rgb"]} {set bunny_hd_available 0}
+        }
+        if {!$bunny_hd_available} {set bunny_sky_prefix sky_}
+    }
     set bunny_sky_available 1
     foreach face $bunny_faces {
         if {![file isfile "remaster/${bunny_sky_prefix}${face}.rgb"]} {
@@ -51,6 +70,21 @@ if {[tux_get_race_conditions] eq "sunny"} {
         }
     }
     unset bunny_faces bunny_sky_available bunny_sky_prefix bunny_hd_available
+} elseif {[tux_get_race_conditions] eq "cloudy" || [tux_get_race_conditions] eq "night"} {
+    # Keep the original cloudy/night skies while softening lighting and haze.
+    if {[tux_get_race_conditions] eq "night"} {
+        tux_course_light 0 -ambient {0.25 0.29 0.38 1.0} -diffuse {0.44 0.50 0.63 1.0}
+        set bunny_fog_colour {0.24 0.29 0.40 1.0}
+    } else {
+        tux_course_light 0 -ambient {0.40 0.43 0.48 1.0} -diffuse {0.63 0.65 0.69 1.0}
+        set bunny_fog_colour {0.60 0.64 0.70 1.0}
+    }
+    set bunny_clip [tux_get_param forward_clip_distance]
+    set bunny_fog_start [expr {$bunny_clip * 0.25}]
+    if {$bunny_fog_start < 0.0} {set bunny_fog_start 0.0}
+    if {$bunny_fog_start > 20.0} {set bunny_fog_start 20.0}
+    tux_fog -on -mode linear -start $bunny_fog_start -end $bunny_clip -colour $bunny_fog_colour
+    unset bunny_fog_colour bunny_clip bunny_fog_start
 } elseif {[tux_get_race_conditions] eq "rain" || [tux_get_race_conditions] eq "storm"} {
     # Preserve terrain and physics; change only the shared sky, lighting and fog.
     set bunny_weather [tux_get_race_conditions]

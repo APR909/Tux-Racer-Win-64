@@ -4,6 +4,8 @@
 #include "snowfall_logic.h"
 #include "fish_effects_logic.h"
 #include "weather_effects_logic.h"
+#include "remaster_visual_logic.h"
+#include "phys_sim.h"
 
 void draw_bunny_snowfall(player_data_t *player, scalar_t elapsed)
 {
@@ -54,4 +56,35 @@ void draw_rainfall(player_data_t *player, scalar_t elapsed, bool_t storm)
     }
     glEnd();
     glPopAttrib();
+}
+
+/* A small deterministic plume behind the player, separate from physics RNG. */
+void draw_remaster_spray(player_data_t *player, scalar_t elapsed)
+{
+    scalar_t terrain[NumTerrains], ground = find_y_coord(player->pos.x, player->pos.z);
+    double vx = player->vel.x, vz = player->vel.z;
+    double speed = sqrt(vx*vx + vz*vz), forward_x, forward_z;
+    unsigned int i;
+    int count;
+    get_surface_type(player->pos.x, player->pos.z, terrain);
+    count = remaster_spray_count(speed, player->pos.y <= ground + .65, terrain[Snow], terrain[Ice]);
+    if (!count || speed <= 0) return;
+    forward_x = vx / speed; forward_z = vz / speed;
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_DEPTH_BUFFER_BIT | GL_POINT_BIT | GL_COLOR_BUFFER_BIT);
+    glDisable(GL_TEXTURE_2D); glDisable(GL_LIGHTING); glEnable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND); glEnable(GL_POINT_SMOOTH);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE);
+    glPointSize(terrain[Ice] > terrain[Snow] ? 2.0f : 3.0f);
+    glColor4f(.87f, .95f, 1.0f, .68f);
+    glBegin(GL_POINTS);
+    for (i = 0; i < (unsigned)count; ++i) {
+        double phase = snowfall_wrap(elapsed * (1.1 + snowfall_fraction(i+91)*.5) + snowfall_fraction(i+11), 1.0);
+        double lateral = (snowfall_fraction(i*3U+12U) - .5) * (0.65 + phase);
+        double distance = .25 + phase * 2.5;
+        double px = player->pos.x - forward_x*distance - forward_z*lateral;
+        double pz = player->pos.z - forward_z*distance + forward_x*lateral;
+        double py = ground + .10 + phase*(1.1-phase*.5) * (0.6 + snowfall_fraction(i+40));
+        glVertex3f((GLfloat)px, (GLfloat)py, (GLfloat)pz);
+    }
+    glEnd(); glPopAttrib();
 }

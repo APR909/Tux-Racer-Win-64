@@ -368,9 +368,13 @@ void load_course( char *course )
         visual_script = profile_dir_ok ? fopen("remaster/visuals.tcl", "rb") : NULL;
         if (visual_script != NULL) {
             fclose(visual_script);
+            /* The shared profile is sourced from Bunny Hill's directory even
+               for other maps; pass its actual identity for visual choices. */
+            Tcl_SetVar(g_game.tcl_interp, "tux_remaster_course", course, TCL_GLOBAL_ONLY);
             if (Tcl_EvalFile(g_game.tcl_interp, "remaster/visuals.tcl") == TCL_ERROR)
                 handle_error(1, "Error evaluating course visual profile: %s",
                              Tcl_GetStringResult(g_game.tcl_interp));
+            Tcl_UnsetVar(g_game.tcl_interp, "tux_remaster_course", TCL_GLOBAL_ONLY);
         } else {
             print_warning(IMPORTANT_WARNING, "Shared visual profile missing; using original assets");
         }
