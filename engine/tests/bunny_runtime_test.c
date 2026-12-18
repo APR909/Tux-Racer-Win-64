@@ -48,7 +48,7 @@ int main(int argc, char **argv)
     Tcl_FindExecutable(argv[0]);
     ip = Tcl_CreateInterp();
     g_game.tcl_interp = ip;
-    if (Tcl_Init(ip) != TCL_OK) { fprintf(stderr, "Tcl_Init: %s\n", Tcl_GetStringResult(ip)); return 1; }
+    /* Match main.c: no Tcl_Init, hence no Tcl startup-script math functions. */
     init_game_configuration();
     register_game_config_callbacks(ip);
     register_course_light_callbacks(ip);
@@ -71,6 +71,16 @@ int main(int argc, char **argv)
             fprintf(stderr, "%s profile decoded %d images\n", weather[i], image_count);
             return 1;
         }
+    }
+    /* Also exercise the sunny profile without models and with a short clip. */
+    setparam_realistic_models(False);
+    setparam_forward_clip_distance(10);
+    Tcl_SetVar(ip, "weather", "sunny", TCL_GLOBAL_ONLY);
+    image_count = 0;
+    if (Tcl_EvalFile(ip, "remaster/visuals.tcl") != TCL_OK || image_count != 8) {
+        fprintf(stderr, "Sunny profile without models failed: %s (images: %d)\n",
+                Tcl_GetStringResult(ip), image_count);
+        return 1;
     }
     /* The quadtree looks up terrain texture bindings during construction. */
     init_textures();

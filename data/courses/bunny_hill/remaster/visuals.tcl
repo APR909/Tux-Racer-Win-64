@@ -21,7 +21,11 @@ if {[tux_get_race_conditions] eq "sunny"} {
     # Start the atmospheric haze beyond the near part of the track. Respect
     # the user's clip distance, even when it is less than 25 metres.
     set bunny_clip [tux_get_param forward_clip_distance]
-    set bunny_fog_start [expr {max(0.0, min(25.0, $bunny_clip * 0.33))}]
+    # The game creates a bare Tcl interpreter without Tcl_Init; mathfunc
+    # min/max are supplied by Tcl's startup scripts and may not exist there.
+    set bunny_fog_start [expr {$bunny_clip * 0.33}]
+    if {$bunny_fog_start < 0.0} { set bunny_fog_start 0.0 }
+    if {$bunny_fog_start > 25.0} { set bunny_fog_start 25.0 }
     tux_fog -on -mode linear -start $bunny_fog_start -end $bunny_clip -colour {0.86 0.91 0.96 1.0}
     unset bunny_clip bunny_fog_start
     set bunny_faces {front back left right top bottom}
