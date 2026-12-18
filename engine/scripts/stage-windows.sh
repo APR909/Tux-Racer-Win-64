@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# stage-windows.sh - turn a built tuxracer.exe into a portable Windows folder:
+# stage-windows.sh - turn a built TuxRacerWin.exe into a portable Windows folder:
 # the executable, data/ and the full transitive DLL closure.
 #
-# Usage: stage-windows.sh <tuxracer.exe> <data-dir> <deps-bin-dir> <out-dir> <objdump>
+# Usage: stage-windows.sh <TuxRacerWin.exe> <data-dir> <deps-bin-dir> <out-dir> <objdump>
 #
 # <deps-bin-dir>   where the runtime DLLs live (MSYS2: $MINGW_PREFIX/bin,
 #                  cross-build: the deps prefix's bin/)
@@ -60,10 +60,10 @@ done
 echo ">> copied $copied bundled DLLs"
 
 cat > "$OUT_DIR/README.txt" <<'EOF'
-Tux Racer (tuxracer-modern) - 64-bit Windows build
+Tux Racer Win (based on tuxracer-modern) - 64-bit Windows build
 ==================================================
 
-Run tuxracer.exe to play.
+Run TuxRacerWin.exe to play.
 
 The game is portable: all data and every required DLL live in this folder,
 and options are saved to .\config\options.txt next to the executable.

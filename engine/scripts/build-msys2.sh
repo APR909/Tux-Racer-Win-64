@@ -8,7 +8,7 @@
 #         mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,SDL2,SDL2_mixer,tcl,make,git}
 #     ./scripts/build-msys2.sh
 #
-# Result: build/windows-msys2/package/ with tuxracer.exe, data/ and all DLLs.
+# Result: build/windows-msys2/package/ with TuxRacerWin.exe, data/ and all DLLs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -56,12 +56,12 @@ OBJDUMP="$MINGW_PREFIX/bin/objdump.exe"
 [ -x "$OBJDUMP" ] || OBJDUMP="$(command -v objdump)"
 
 "$ROOT/scripts/stage-windows.sh" \
-    "$BUILD_DIR/tuxracer.exe" \
+    "$BUILD_DIR/TuxRacerWin.exe" \
     "$ROOT/data" \
     "$MINGW_PREFIX/bin" \
     "$STAGE_DIR" \
     "$OBJDUMP"
 
 echo
-echo ">> run it with:  $STAGE_DIR/tuxracer.exe"
+echo ">> run it with:  $STAGE_DIR/TuxRacerWin.exe"
 echo ">> zip it with:  cd '$BUILD_DIR' && 7z a tuxracer-windows-x64.zip package"

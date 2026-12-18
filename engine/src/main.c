@@ -59,7 +59,11 @@
 #include "loading.h"
 #include "tcl_util.h"
 
+#ifdef WIN32
+#define WINDOW_TITLE "Tux Racer Win " VERSION
+#else
 #define WINDOW_TITLE "Tux Racer " VERSION
+#endif
 
 #define GAME_INIT_SCRIPT "tuxracer_init.tcl"
 

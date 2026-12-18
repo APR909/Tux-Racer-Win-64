@@ -112,12 +112,26 @@ jobs:
         run: |
           set -euo pipefail
           cd engine
-          bash scripts/stage-windows.sh build/windows-msys2/tuxracer.exe data "$MINGW_PREFIX/bin" build/windows-msys2/package "$MINGW_PREFIX/bin/objdump.exe"
+          bash scripts/stage-windows.sh build/windows-msys2/TuxRacerWin.exe data "$MINGW_PREFIX/bin" build/windows-msys2/package "$MINGW_PREFIX/bin/objdump.exe"
           "$MINGW_PREFIX/bin/objdump.exe" -p ../tuxracer.exe | grep -i 'DLL Name:' > build/metadata/original-imports.txt
-          "$MINGW_PREFIX/bin/objdump.exe" -p build/windows-msys2/tuxracer.exe | grep -i 'DLL Name:' > build/metadata/rebuilt-imports.txt
+          "$MINGW_PREFIX/bin/objdump.exe" -p build/windows-msys2/TuxRacerWin.exe | grep -i 'DLL Name:' > build/metadata/rebuilt-imports.txt
+      - name: Check Windows product identity
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path 'engine/build/windows-msys2/package/TuxRacerWin.exe'
+          $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
+          if ($version.FileDescription -ne 'Tux Racer Win' -or
+              $version.ProductName -ne 'Tux Racer Win' -or
+              $version.OriginalFilename -ne 'TuxRacerWin.exe') {
+              throw "Incorrect Windows executable identity: $($version | Out-String)"
+          }
+          if (Test-Path 'engine/build/windows-msys2/package/tuxracer.exe') {
+              throw 'The staged package contains an ambiguous second executable'
+          }
+          Write-Output "Windows identity: $($version.ProductName) / $($version.OriginalFilename)"
       - name: Compare executable metadata
         shell: pwsh
-        run: ./scripts/compare-windows.ps1 -Original ./tuxracer.exe -Candidate ./engine/build/windows-msys2/tuxracer.exe -Output ./engine/build/metadata/comparison.txt
+        run: ./scripts/compare-windows.ps1 -Original ./tuxracer.exe -Candidate ./engine/build/windows-msys2/TuxRacerWin.exe -Output ./engine/build/metadata/comparison.txt
       - name: Upload comparison build and evidence
         uses: actions/upload-artifact@v4
         with:

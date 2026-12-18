@@ -53,6 +53,14 @@ target_link_libraries(tuxracer PRIVATE
     SDL2_mixer::SDL2_mixer
 )
 
+if(WIN32)
+    # A distinct executable name and Windows version metadata make this build
+    # identifiable without changing the checked-in original executable.
+    enable_language(RC)
+    target_sources(tuxracer PRIVATE cmake/tuxracer-win.rc)
+    set_target_properties(tuxracer PROPERTIES OUTPUT_NAME TuxRacerWin)
+endif()
+
 if(APPLE)
     target_compile_definitions(tuxracer PRIVATE GL_SILENCE_DEPRECATION=1)
     target_link_libraries(tuxracer PRIVATE OpenGL::GLU)
