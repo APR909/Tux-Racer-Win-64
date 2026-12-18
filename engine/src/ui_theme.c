@@ -20,6 +20,7 @@
 #include "tuxracer.h"
 #include "ui_theme.h"
 #include "textures.h"
+#include "fonts.h"
 #include "menu_title_logic.h"
 #include "menu_title_mesh.h"
 
@@ -140,7 +141,7 @@ static void draw_title_3d(GLuint texobj, menu_title_pose_t pose,
     glPopAttrib();
 }
 
-static void draw_menu_decorations(bool_t main_menu, scalar_t elapsed, bool_t motion)
+static void draw_menu_decorations(bool_t main_menu, scalar_t elapsed, bool_t motion, bool_t subtitle)
 {
     GLuint texobj;
     char *bl = "menu_bottom_left";
@@ -189,16 +190,37 @@ static void draw_menu_decorations(bool_t main_menu, scalar_t elapsed, bool_t mot
     /* Only the main menu uses the larger logo and optional motion. Other
      * screens retain the original binding, size, position and appearance. */
     if (main_menu) {
-        menu_title_pose_t pose = menu_title_pose(w, h, elapsed, motion);
+        menu_title_pose_t pose = menu_title_main_pose(w, h, elapsed, motion);
         if (!get_texture_binding("menu_title_hd", &texobj) &&
             !get_texture_binding(title, &texobj)) texobj = 0;
         draw_title_3d(texobj, pose, w, h, w/2.0,
                       h - pose.height/2.0 - 20.0, elapsed, motion);
+        if (subtitle) ui_draw_revamp_subtitle(menu_title_subtitle_y(h, pose));
     } else {
         if (!get_texture_binding(title, &texobj)) texobj = 0;
         glBindTexture(GL_TEXTURE_2D, texobj);
         draw_quad(w/2-128, h-128, 256, 128);
     }
+}
+
+void ui_draw_revamp_subtitle(scalar_t baseline)
+{
+    font_t *font;
+    char label[] = "Revamp";
+    int width, ascent, descent;
+    if (!get_font_binding("options_label", &font)) return;
+    get_font_metrics(font, label, &width, &ascent, &descent);
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_TEXTURE_BIT | GL_COLOR_BUFFER_BIT);
+    glEnable(GL_TEXTURE_2D);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+    bind_font_texture(font);
+    glPushMatrix();
+    glTranslatef((getparam_x_resolution() - width)/2.0, baseline, 0);
+    draw_string(font, label);
+    glPopMatrix();
+    glPopAttrib();
 }
 
 void ui_draw_splash_title(scalar_t elapsed, bool_t motion)
@@ -209,15 +231,16 @@ void ui_draw_splash_title(scalar_t elapsed, bool_t motion)
     if (!get_texture_binding("menu_title_hd", &texobj) &&
         !get_texture_binding("menu_title", &texobj)) texobj = 0;
     draw_title_3d(texobj, pose, w, h, w/2.0, h/2.0 + 20.0, elapsed, motion);
+    ui_draw_revamp_subtitle(splash_title_subtitle_y(h, pose));
 }
 
 void ui_draw_menu_decorations(void)
 {
-    draw_menu_decorations(False, 0, False);
+    draw_menu_decorations(False, 0, False, False);
 }
 
-void ui_draw_main_menu_decorations(scalar_t elapsed, bool_t motion)
+void ui_draw_main_menu_decorations(scalar_t elapsed, bool_t motion, bool_t subtitle)
 {
-    draw_menu_decorations(True, elapsed, motion);
+    draw_menu_decorations(True, elapsed, motion, subtitle);
 }
 /* EOF */

@@ -19,6 +19,7 @@
 
 #include "tuxracer.h"
 #include "audio.h"
+#include "menu_music.h"
 #include "keyboard.h"
 #include "gl_util.h"
 #include "fps.h"
@@ -86,7 +87,7 @@ void splash_screen_init(void)
     winsys_set_motion_func( ui_event_motion_func );
     winsys_set_passive_motion_func( ui_event_motion_func );
 
-    play_music( "splash_screen" );
+    play_menu_music();
 
     reshape( getparam_x_resolution(), getparam_y_resolution() );
 }
@@ -241,6 +242,7 @@ void splash_screen_loop( scalar_t time_step )
     } else {
         /* Disabling 3D menu also restores the original splash artwork. */
         draw_logo();
+        ui_draw_revamp_subtitle(getparam_y_resolution() * 0.08);
     }
 
     ui_draw();

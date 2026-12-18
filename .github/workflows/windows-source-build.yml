@@ -4,12 +4,14 @@ on:
     paths:
       - 'engine/**'
       - 'data/**'
+      - 'tests/**'
       - '.github/workflows/windows-source-build.yml'
       - 'scripts/compare-windows.ps1'
   pull_request:
     paths:
       - 'engine/**'
       - 'data/**'
+      - 'tests/**'
       - '.github/workflows/windows-source-build.yml'
       - 'scripts/compare-windows.ps1'
   workflow_dispatch:
@@ -61,11 +63,36 @@ jobs:
           cd engine
           set -o pipefail
           cmake --build --preset windows-msys2 2>&1 | tee build/compile.log || { echo "::error::Compile failed: $(grep -iE "fatal error:|error:|undefined reference|ninja:|FAILED:" build/compile.log | tail -n 12 | tr '\n' ' ')"; exit 1; }
+      - name: Build Windows launcher probe
+        shell: msys2 {0}
+        run: gcc -std=c99 -Wall -Wextra -municode engine/tests/windows_launcher_probe.c -o engine/build/windows-msys2/launcher-probe.exe
+      - name: Check launcher paths and arguments
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'Tux Racer prueba ñ'
+          New-Item -ItemType Directory -Path (Join-Path $root 'runtime') -Force | Out-Null
+          Copy-Item 'engine/build/windows-msys2/launcher/TuxRacerWin.exe' (Join-Path $root 'TuxRacerWin.exe')
+          Copy-Item 'engine/build/windows-msys2/launcher-probe.exe' (Join-Path $root 'runtime/TuxRacerWin.exe')
+          $p = Start-Process -FilePath (Join-Path $root 'TuxRacerWin.exe') -ArgumentList '"hello spaced"' -WorkingDirectory $env:RUNNER_TEMP -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path (Join-Path $root 'launcher-test.txt'))) {
+            throw "Launcher did not pass arguments or set the portable working directory (exit $($p.ExitCode))"
+          }
+          Remove-Item -LiteralPath $root -Recurse -Force
       - name: Test race scoring and save round-trip
         shell: msys2 {0}
         run: |
           set -euo pipefail
           cd engine/build/windows-msys2
+          gcc -std=c99 -Wall -Wextra ../../tests/weather_effects_test.c -lm -o weather_effects_test.exe
+          ./weather_effects_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/menu_music_test.c -o menu_music_test.exe
+          ./menu_music_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/camera_distance_test.c -lm -o camera_distance_test.exe
+          ./camera_distance_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/fish_effects_test.c -lm -o fish_effects_test.exe
+          ./fish_effects_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/performance_stats_test.c -o performance_stats_test.exe
+          ./performance_stats_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/wav_music_test.c -lSDL2_mixer -lSDL2 -o wav_music_test.exe
           ./wav_music_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/arena_intro_test.c -o arena_intro_test.exe
@@ -88,6 +115,7 @@ jobs:
           ./race_layout_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/bunny_effects_test.c -lm -o bunny_effects_test.exe
           ./bunny_effects_test.exe
+          (cd ../../data && ../build/windows-msys2/menu_audio_integration_test.exe)
           ./menu_background_state_test.exe
           ./race_score_test.exe
           mkdir -p tournament-test/config
@@ -96,7 +124,7 @@ jobs:
           ./bunny_runtime_test.exe > bunny-runtime.log 2>&1 || { echo "::error::Bunny runtime: $(grep MARK bunny-runtime.log | tail -n 1 | tr -d '\r\n')"; exit 1; }
           cat bunny-runtime.log
           mkdir -p options-test/config
-          (cd options-test && ../options_config_test.exe write && ../options_config_test.exe read)
+          (cd options-test && ../options_config_test.exe defaults && ../options_config_test.exe write && ../options_config_test.exe read)
           mkdir -p save-test/config
           cd save-test
           ../save_roundtrip_test.exe write
@@ -106,12 +134,49 @@ jobs:
         run: |
           set -euo pipefail
           cd engine
-          bash scripts/stage-windows.sh build/windows-msys2/tuxracer.exe data "$MINGW_PREFIX/bin" build/windows-msys2/package "$MINGW_PREFIX/bin/objdump.exe"
+          bash scripts/stage-windows.sh build/windows-msys2/TuxRacerWin.exe data "$MINGW_PREFIX/bin" build/windows-msys2/package "$MINGW_PREFIX/bin/objdump.exe" build/windows-msys2/launcher/TuxRacerWin.exe 2>&1 | tee build/staging.log || { echo "::error::Staging failed: $(tail -n 5 build/staging.log | tr '\r\n' ' ')"; exit 1; }
           "$MINGW_PREFIX/bin/objdump.exe" -p ../tuxracer.exe | grep -i 'DLL Name:' > build/metadata/original-imports.txt
-          "$MINGW_PREFIX/bin/objdump.exe" -p build/windows-msys2/tuxracer.exe | grep -i 'DLL Name:' > build/metadata/rebuilt-imports.txt
+          "$MINGW_PREFIX/bin/objdump.exe" -p build/windows-msys2/TuxRacerWin.exe | grep -i 'DLL Name:' > build/metadata/rebuilt-imports.txt
+      - name: Check Windows product identity
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path 'engine/build/windows-msys2/package/TuxRacerWin.exe'
+          $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
+          if ($version.FileDescription -ne 'Tux Racer Win' -or
+              $version.ProductName -ne 'Tux Racer Win' -or
+              $version.OriginalFilename -ne 'TuxRacerWin.exe') {
+              throw "Incorrect Windows executable identity: $($version | Out-String)"
+          }
+          $game = Resolve-Path 'engine/build/windows-msys2/package/runtime/TuxRacerWin.exe'
+          $gameVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($game)
+          if ($gameVersion.OriginalFilename -ne 'TuxRacerWin.exe') { throw 'Game executable identity changed' }
+          if (Get-ChildItem 'engine/build/windows-msys2/package' -Filter '*.dll' -File) { throw 'DLL found outside runtime directory' }
+          if (!(Get-ChildItem 'engine/build/windows-msys2/package/runtime' -Filter '*.dll' -File)) { throw 'Runtime DLLs missing' }
+          if (Test-Path 'engine/build/windows-msys2/package/tuxracer.exe') {
+              throw 'The staged package contains an ambiguous second executable'
+          }
+          Write-Output "Windows identity: $($version.ProductName) / $($version.OriginalFilename)"
       - name: Compare executable metadata
         shell: pwsh
-        run: ./scripts/compare-windows.ps1 -Original ./tuxracer.exe -Candidate ./engine/build/windows-msys2/tuxracer.exe -Output ./engine/build/metadata/comparison.txt
+        run: ./scripts/compare-windows.ps1 -Original ./tuxracer.exe -Candidate ./engine/build/windows-msys2/TuxRacerWin.exe -Output ./engine/build/metadata/comparison.txt
+      - name: Verify portable package contents
+        shell: pwsh
+        run: |
+          $package = (Resolve-Path 'engine/build/windows-msys2/package').Path
+          foreach ($required in @('TuxRacerWin.exe', 'runtime/TuxRacerWin.exe', 'COPYING', 'README.txt', 'data/tuxracer_init.tcl', 'data/music/start1-revamp.wav', 'data/courses/bunny_hill/course.tcl')) {
+            if (!(Test-Path -LiteralPath (Join-Path $package $required) -PathType Leaf)) { throw "Package missing $required" }
+          }
+          $files = @(Get-ChildItem -LiteralPath $package -File -Recurse)
+          if ($files | Where-Object { $_.Extension -in @('.zip', '.7z') }) { throw 'Package contains a nested compressed archive' }
+          if ($files | Where-Object { $_.Extension -eq '.sav' }) { throw 'Package contains player saves' }
+          Write-Output "Verified $($files.Count) staged files; GitHub will compress the folder once on upload."
+      - name: Upload portable game
+        uses: actions/upload-artifact@v4
+        with:
+          name: TuxRacerWin-Revamp-portable
+          path: engine/build/windows-msys2/package/
+          if-no-files-found: error
+          compression-level: 6
       - name: Upload comparison build and evidence
         uses: actions/upload-artifact@v4
         with:

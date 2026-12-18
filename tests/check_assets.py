@@ -34,6 +34,22 @@ for name in ("start1-jt", "options1-jt", "race1-jt", "race2-jt", "wonrace1-jt"):
     except (OSError, EOFError, wave.Error) as exc:
         errors.append(f"Cannot read WAV music {wav}: {exc}")
 
+try:
+    with wave.open(str(data / "music/start1-revamp.wav"), "rb") as f:
+        if (f.getnchannels(), f.getsampwidth(), f.getframerate(), f.getcomptype()) != (2, 2, 44100, "NONE") or f.getnframes() < 10*44100:
+            errors.append("Invalid Revamp menu music WAV")
+except (OSError, EOFError, wave.Error) as exc:
+    errors.append(f"Cannot read Revamp menu music WAV: {exc}")
+
+for n in range(1, 4):
+    path = data / "music" / f"race-remix-{n}.wav"
+    try:
+        with wave.open(str(path), "rb") as f:
+            if (f.getnchannels(), f.getsampwidth(), f.getframerate(), f.getcomptype()) != (2, 2, 44100, "NONE") or f.getnframes() < 30*44100:
+                errors.append(f"Invalid new race WAV: {path}")
+    except (OSError, EOFError, wave.Error) as exc:
+        errors.append(f"Cannot read new race WAV {path}: {exc}")
+
 # Course elevation, terrain and tree maps are loaded relative to each course.
 courses = list((data / "courses").rglob("course.tcl"))
 if not courses:
@@ -48,6 +64,25 @@ for course in courses:
             errors.append(f"{course.relative_to(root)}: {command} missing {filename}")
     if not (course.parent / "trees.rgb").is_file():
         errors.append(f"{course.relative_to(root)}: missing trees.rgb")
+
+# Visual sprites must be RGBA SGI with meaningful transparency.
+for asset in ("herring_open.rgb", "cloud_puff.rgb"):
+    path = data / "remaster" / asset
+    if not path.is_file():
+        errors.append(f"Missing effect sprite {path}")
+        continue
+    raw = path.read_bytes()
+    if (len(raw) != 512 + 256*256*4 or
+        struct.unpack(">HBBHHHH", raw[:12]) != (474, 0, 1, 3, 256, 256, 4)):
+        errors.append(f"Invalid effect sprite {path}")
+    elif 0 not in raw[512+3*256*256:] or max(raw[512+3*256*256:]) == 0:
+        errors.append(f"Effect sprite lacks transparent/visible pixels {path}")
+try:
+    with wave.open(str(data / "sounds/fish_goal.wav"), "rb") as cue:
+        if (cue.getnchannels(), cue.getsampwidth(), cue.getframerate()) != (1, 2, 44100) or cue.getnframes() < 4410:
+            errors.append("Invalid fish goal cue format")
+except (OSError, EOFError, wave.Error) as exc:
+    errors.append(f"Cannot read fish goal cue: {exc}")
 
 # Optional Arena intro texture is packaged for source builds.
 arena_logo = data / "remaster/arena_logo.rgb"
@@ -72,6 +107,26 @@ else:
         errors.append("Invalid HD menu title SGI texture")
     elif 0 not in raw_logo[512 + 3 * 1024 * 512:] or 255 not in raw_logo[512 + 3 * 1024 * 512:]:
         errors.append("HD menu title alpha channel lacks transparent or opaque pixels")
+
+# Bundled HD sunny and overcast skies; all six faces must be present and 1024px.
+for prefix in ("sky_hd", "sky_storm"):
+    for face in ("front", "back", "left", "right", "top", "bottom"):
+        path = data / "courses/bunny_hill/remaster" / f"{prefix}_{face}.rgb"
+        if not path.is_file():
+            errors.append(f"Missing HD sky face {path}")
+            continue
+        with path.open("rb") as f:
+            header = f.read(12)
+        if path.stat().st_size != 512 + 1024*1024*3 or struct.unpack(">HBBHHHH", header) != (474, 0, 1, 3, 1024, 1024, 3):
+            errors.append(f"Invalid HD sky face {path}")
+icon = data / "remaster/weather_icons.rgb"
+if not icon.is_file():
+    errors.append("Missing weather selector icons")
+else:
+    with icon.open("rb") as f:
+        header = f.read(12)
+    if icon.stat().st_size != 512+64*32*4 or struct.unpack(">HBBHHHH", header) != (474, 0, 1, 3, 64, 32, 4):
+        errors.append("Invalid weather selector icons")
 
 # The optional Bunny Hill profile uses uncompressed 8-bit, three-channel SGI
 # images supported by the engine's image loader. Check headers and payloads.

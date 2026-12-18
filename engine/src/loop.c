@@ -20,6 +20,7 @@
 #include "tuxracer.h"
 #include "loop.h"
 #include "ui_mgr.h"
+#include "performance_stats.h"
 
 /* [MOD HOOK] mod overlay API - see mods/tuxracer_mod.h and docs/MODDING.md */
 #include "tuxracer_mod.h"
@@ -57,6 +58,24 @@ static mode_funcs_t mode_funcs[ NUM_GAME_MODES ] =
 };
 
 static game_mode_t new_mode = NO_MODE;
+
+static perf_stats_t perf_frames;
+static bool_t perf_reported = False;
+static const char *perf_mode_name(game_mode_t mode)
+{
+    static const char *const names[] = {"splash", "main_menu", "event_select",
+        "race_select", "loading", "intro", "racing", "game_over", "paused", "reset", "credits"};
+    return mode >= 0 && mode < NUM_GAME_MODES ? names[mode] : "none";
+}
+static void perf_report_frames(game_mode_t mode)
+{
+    if (getparam_write_diagnostic_log() && perf_frames.frames && !perf_reported) {
+        fprintf(stderr, "PERF frames mode=%s count=%u avg_wall_ms=%.2f max_wall_ms=%.2f over_50ms=%u\n",
+                perf_mode_name(mode), perf_frames.frames,
+                perf_frames.total_ms/perf_frames.frames, perf_frames.max_ms, perf_frames.slow);
+        perf_reported = True;
+    }
+}
 
 
 /*
@@ -122,6 +141,7 @@ void set_game_mode( game_mode_t mode )
    functions of the various game modes.  */
 void main_loop()
 {
+    double perf_frame_start = 0;
     if ( getparam_capture_mouse() ) {
 	int w = getparam_x_resolution();
 	int h = getparam_y_resolution();
@@ -149,6 +169,9 @@ void main_loop()
     }
 
     if ( g_game.mode != new_mode ) {
+        perf_report_frames(g_game.mode);
+        memset(&perf_frames, 0, sizeof(perf_frames));
+        perf_reported = False;
 
 	if ( g_game.mode >= 0 && 
 	     mode_funcs[ g_game.mode ].term_func != NULL ) 
@@ -164,7 +187,11 @@ void main_loop()
 	tuxracer_mods_mode_changed( (int) g_game.mode );
 	
 	if ( mode_funcs[ g_game.mode ].init_func != NULL ) {
+            double init_started = getparam_write_diagnostic_log() ? get_clock_time() : 0;
 	    ( mode_funcs[ g_game.mode ].init_func )( );
+            if (getparam_write_diagnostic_log())
+                fprintf(stderr, "PERF mode_init mode=%s wall_ms=%.1f\n",
+                        perf_mode_name(g_game.mode), (get_clock_time()-init_started)*1000.0);
 
 	    /* Reset time step clock so that there isn't a sudden
 	       jump when we start the new mode */
@@ -175,11 +202,17 @@ void main_loop()
     g_game.time_step = calc_time_step();
     g_game.secs_since_start += g_game.time_step;
 
+    if (getparam_write_diagnostic_log() && !perf_reported) perf_frame_start = get_clock_time();
+
     /* [MOD HOOK] per-frame callback, before the current mode's own logic */
     tuxracer_mods_frame( g_game.time_step );
 
     if ( mode_funcs[ g_game.mode ].loop_func != NULL ) {
 	( mode_funcs[ g_game.mode ].loop_func )( g_game.time_step );
+    }
+    if (getparam_write_diagnostic_log() && !perf_reported) {
+        perf_stats_add(&perf_frames, get_clock_time() - perf_frame_start);
+        if (perf_frames.frames == PERF_SAMPLE_LIMIT) perf_report_frames(g_game.mode);
     }
 }
 

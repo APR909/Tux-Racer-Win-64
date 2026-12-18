@@ -22,6 +22,7 @@
 #include "race_music.h"
 #include "keyframe.h"
 #include "course_render.h"
+#include "snowfall.h"
 #include "multiplayer.h"
 #include "gl_util.h"
 #include "fps.h"
@@ -154,6 +155,10 @@ void intro_loop( scalar_t time_step )
 
     draw_tux();
     draw_tux_shadow();
+    if (g_game.race.conditions == RACE_CONDITIONS_RAIN ||
+        g_game.race.conditions == RACE_CONDITIONS_STORM) {
+        draw_rainfall(plyr, g_game.secs_since_start, g_game.race.conditions == RACE_CONDITIONS_STORM);
+    }
 
     draw_hud( plyr );
 

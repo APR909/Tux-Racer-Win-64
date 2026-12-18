@@ -27,6 +27,8 @@
 #include "loop.h"
 #include "render_util.h"
 #include "audio.h"
+#include "menu_music.h"
+#include "menu_background.h"
 #include "gl_util.h"
 #include "keyboard.h"
 #include "multiplayer.h"
@@ -773,6 +775,25 @@ static void set_widget_positions_and_draw_decorations()
         }
     }
 
+    /* The weather icon cycles five states; spell it out for clarity. */
+    if (conditions_ssbtn) {
+        static const char *const labels[] = {"Sunny", "Cloudy", "Night", "Rain", "Storm"};
+        int condition = ssbutton_get_state(conditions_ssbtn);
+        font_t *weather_font;
+        if (condition >= 0 && condition < RACE_CONDITIONS_NUM_CONDITIONS &&
+            get_font_binding("race_requirements", &weather_font)) {
+            char text[64];
+            int width, ascent, descent;
+            snprintf(text, sizeof(text), "Weather: %s (C)", labels[condition]);
+            get_font_metrics(weather_font, text, &width, &ascent, &descent);
+            bind_font_texture(weather_font);
+            glPushMatrix();
+            glTranslatef((w-width)/2.0, 16, 0);
+            draw_string(weather_font, text);
+            glPopMatrix();
+        }
+    }
+
     /* Draw preview */
     if ( g_game.practicing ) {
 	list_elem_t elem;
@@ -1056,7 +1077,7 @@ static void race_select_init(void)
 	/* conditions */
 	conditions_ssbtn = ssbutton_create( dummy_pos,
 					    32, 32,
-					    3 );
+					    RACE_CONDITIONS_NUM_CONDITIONS );
 	ssbutton_set_state_image( conditions_ssbtn, 
 				  0, 
 				  "conditions_button",
@@ -1077,6 +1098,22 @@ static void race_select_init(void)
 				  make_point2d( 32.0/64.0, 32.0/64.0 ),
 				  make_point2d( 64.0/64.0, 64.0/64.0 ),
 				  white );
+
+        {
+            GLuint extra_tex;
+            if (get_texture_binding("weather_extra", &extra_tex)) {
+                ssbutton_set_state_image(conditions_ssbtn, RACE_CONDITIONS_RAIN,
+                    "weather_extra", make_point2d(0,0), make_point2d(.5,1), white);
+                ssbutton_set_state_image(conditions_ssbtn, RACE_CONDITIONS_STORM,
+                    "weather_extra", make_point2d(.5,0), make_point2d(1,1), white);
+            } else {
+                /* Keep the selector usable if optional icons are missing. */
+                ssbutton_set_state_image(conditions_ssbtn, RACE_CONDITIONS_RAIN,
+                    "conditions_button", make_point2d(.5,0), make_point2d(1,.5), white);
+                ssbutton_set_state_image(conditions_ssbtn, RACE_CONDITIONS_STORM,
+                    "conditions_button", make_point2d(.5,0), make_point2d(1,.5), white);
+            }
+        }
 
 	ssbutton_set_state( conditions_ssbtn, (int)g_game.race.conditions );
 	ssbutton_set_visible( conditions_ssbtn, True );
@@ -1143,7 +1180,8 @@ static void race_select_init(void)
     update_race_data();
     update_button_enabled_states();
 
-    play_music( "start_screen" );
+    race_preview_reset();
+    play_menu_music();
 }
 
 
@@ -1159,11 +1197,39 @@ static void race_select_loop( scalar_t time_step )
     check_gl_error();
 
     update_audio();
+    update_race_data();
+    race_preview_sync(time_step);
 
     set_gl_options( GUI );
 
     clear_rendering_context();
 
+    /* Show the selected course behind the entire menu, not in its thumbnail.
+       A translucent tint keeps the existing white labels readable. */
+    if (race_preview_draw(0, 0, getparam_x_resolution(), getparam_y_resolution(), time_step)) {
+        set_gl_options(GUI);
+        ui_setup_display();
+        glDisable(GL_TEXTURE_2D);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glColor4f(0.03f, 0.07f, 0.14f, 0.42f);
+        glBegin(GL_QUADS);
+        glVertex2f(0, 0);
+        glVertex2f(getparam_x_resolution(), 0);
+        glVertex2f(getparam_x_resolution(), getparam_y_resolution());
+        glVertex2f(0, getparam_y_resolution());
+        glEnd();
+        /* Fade through the original menu colour while the next course loads. */
+        glColor4f(ui_background_colour.r, ui_background_colour.g, ui_background_colour.b,
+                  1.0f - race_preview_visibility());
+        glBegin(GL_QUADS);
+        glVertex2f(0, 0);
+        glVertex2f(getparam_x_resolution(), 0);
+        glVertex2f(getparam_x_resolution(), getparam_y_resolution());
+        glVertex2f(0, getparam_y_resolution());
+        glEnd();
+        glEnable(GL_TEXTURE_2D);
+        glColor4f(1, 1, 1, 1);
+    }
     ui_setup_display();
 
     if (getparam_ui_snow()) {
@@ -1182,6 +1248,7 @@ static void race_select_loop( scalar_t time_step )
     reshape( getparam_x_resolution(), getparam_y_resolution() );
 
     winsys_swap_buffers();
+    race_preview_prepare();
 }
 
 
@@ -1194,6 +1261,7 @@ static void race_select_loop( scalar_t time_step )
 */
 static void race_select_term(void)
 {
+    race_preview_reset();
     if ( back_btn ) {
 	button_delete( back_btn );
     }
@@ -1274,7 +1342,7 @@ void toggle_mirror( void )
 void toggle_wind( void )
 {
     if ( wind_ssbtn ) {
-	ssbutton_simulate_mouse_click( conditions_ssbtn );
+	ssbutton_simulate_mouse_click( wind_ssbtn );
     }
 }
 

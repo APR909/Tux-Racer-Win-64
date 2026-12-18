@@ -5,12 +5,36 @@ snow and ice, collect herring, and reach the finish line.
 
 > **Requirements:** Windows 10 or later (64-bit) and a working OpenGL driver.
 
-## Get racing
+## Download and play the Revamp
 
-1. Extract the **entire** release folder to a writable location, such as a folder
-   under Documents. Keep `tuxracer.exe`, its DLLs, `data`, and `config` together.
-2. Double-click `tuxracer.exe`.
-3. Choose a course and race!
+1. Open the [Windows source build workflow](../../actions/workflows/windows-source-build.yml),
+   select a successful run and download **TuxRacerWin-Revamp-portable** from its artifacts.
+2. Extract the downloaded ZIP **once** into a writable folder, such as Documents.
+3. Double-click the top-level **`TuxRacerWin.exe`** and choose a race.
+
+Keep `TuxRacerWin.exe`, `runtime/`, and `data/` together. The launcher starts
+the game executable in `runtime/`, next to its bundled DLLs; don't launch that
+executable directly. Settings and saves are stored in `config/` next to the
+launcher. A new installation creates its configuration on first use.
+GitHub Actions artifacts may expire and require a GitHub login to download.
+
+The checked-in **`tuxracer.exe`** and its root-level DLLs are the original
+reference binary, not the Revamp source build. The legacy packaging script
+below packages that original binary separately.
+
+## Revamp highlights
+
+- Animated 3D menu backgrounds and selected-course flyovers, with an option to
+  disable the 3D menu. Race selection fades between selected course views.
+- Optional remastered course visuals, weather effects and resampled 1024-pixel
+  skyboxes. In practice and completed cups, use the weather button or **C** to
+  cycle Sunny, Cloudy, Night, Rain and Storm. Cup races in progress keep their
+  prescribed conditions. Rain and storm are visual only.
+- In-game settings for audio, visuals and effects, plus a relaxed menu theme
+  and additional race music. **New music: Off** restores original tracks.
+- Course layouts, collisions and race physics are preserved; the original
+  assets and music remain available. Automated checks do not replace testing
+  graphics, sound or gameplay on a Windows machine.
 
 ### Default keyboard controls
 
@@ -27,9 +51,8 @@ snow and ice, collect herring, and reach the finish line.
 | Camera: follow / behind / above | 1 / 2 / 3 |
 | Screenshot | = |
 
-These are the shipped defaults in `config/options.default.txt`. The packaged
-`config/options.txt` can be edited to change bindings. Close the game before
-editing it, and keep a backup.
+These are the shipped default bindings. After first launch, close the game
+before editing `config/options.txt`, and keep a backup.
 
 ## Saves and settings
 
@@ -39,16 +62,16 @@ from a ZIP or a protected location such as Program Files. Back up these files
 before replacing or moving your installation. A clean release package starts
 with default settings and no player saves.
 
-To reset settings, close the game and replace `config/options.txt` with the copy
-from a fresh clean package. This does **not** reset saves. For a checkout,
-`config/options.default.txt` is the same shipped template; local settings and
-saves are ignored by Git.
+To reset settings in the Revamp, close the game and rename or remove
+`config/options.txt`; the game will recreate it with defaults. This does **not**
+reset saves. The checked-in `config/options.default.txt` is a template for the
+original binary package; local settings and saves are ignored by Git.
 
 ## Troubleshooting
 
 - **Won't start or missing DLL/data:** extract the entire package, preserving
-  its folder structure. Launch from the extracted game folder. Check that Windows
-  and your graphics driver meet the requirements above.
+  its folder structure. Launch the top-level `TuxRacerWin.exe`, not the copy in
+  `runtime/`. Check that Windows and your graphics driver meet the requirements above.
 - **Blank screen or display problem:** close the game, back up
   `config/options.txt`, then set `fullscreen` to `false`. Try setting
   `x_resolution` to `640` and `y_resolution` to `480`. Restart the game and
@@ -70,7 +93,9 @@ See [the testing guide](docs/TESTING.md) for manual smoke tests and limitations.
 
 ## For maintainers
 
-Create a clean package on Windows with PowerShell:
+The workflow above compiles and packages the Revamp from source. For the
+original reference binary, create a separate clean package on Windows with
+PowerShell:
 
 ```powershell
 ./scripts/package.ps1 -Destination "C:\path\to\new Tux Racer folder"

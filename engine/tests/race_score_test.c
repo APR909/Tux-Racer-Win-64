@@ -30,7 +30,22 @@ int main(int argc, char **argv)
         return 1;
     }
     free(race->course); free(race->name); free(race->description); free(race);
+    {
+        const char *names[] = {"rain", "storm"};
+        race_conditions_t values[] = {RACE_CONDITIONS_RAIN, RACE_CONDITIONS_STORM};
+        for (i=0; i<2; ++i) {
+            char weather_input[256];
+            snprintf(weather_input, sizeof(weather_input),
+                "-course bunny_hill -name Test -description test -herring {1 2 3 4} "
+                "-time {37 35 32 30} -score {1 2 3 4} -conditions %s", names[i]);
+            race = create_race_data(ip, weather_input, &error);
+            if (!race || race->conditions != values[i]) {
+                fprintf(stderr, "Weather parser failed for %s: %s\n", names[i], error ? error : "wrong value"); return 1;
+            }
+            free(race->course); free(race->name); free(race->description); free(race);
+        }
+    }
     Tcl_DeleteInterp(ip);
-    puts("Race score requirements test passed");
+    puts("Race score requirements and weather parser tests passed");
     return 0;
 }

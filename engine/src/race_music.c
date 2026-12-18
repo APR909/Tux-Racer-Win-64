@@ -1,4 +1,4 @@
-/* Select one original race track per attempt, independently of the game RNG. */
+/* Select one race track per attempt, independently of the game RNG. */
 #include "tuxracer.h"
 #include "audio.h"
 #include "loop.h"
@@ -15,14 +15,18 @@ void race_music_begin_attempt(void)
         music_rng = (uint32_t)time(NULL) ^ (uint32_t)(get_clock_time() * 1000.0) ^
                     (uint32_t)(uintptr_t)&music_rng;
     }
-    selected_track = race_music_next(&music_rng);
-    print_debug(DEBUG_SOUND, "Selected original race music %u", selected_track + 1);
+    selected_track = race_music_next(&music_rng, getparam_new_race_music() ? RACE_MUSIC_TRACK_COUNT : 2);
+    print_debug(DEBUG_SOUND, "Selected race music %u", selected_track + 1);
+}
+
+static int try_play_context(const char *context)
+{
+    return play_music((char*)context);
 }
 
 void play_race_music(race_music_stage_t stage)
 {
-    const char *preferred = race_music_context(selected_track, stage);
-    const char *fallback = race_music_context(selected_track ^ 1U, stage);
-    if (preferred && !play_music((char*)preferred) && fallback)
-        play_music((char*)fallback);
+    race_music_try_stage(&selected_track, stage,
+                         getparam_new_race_music() ? RACE_MUSIC_TRACK_COUNT : 2,
+                         try_play_context);
 }

@@ -47,6 +47,12 @@ if { [load_music_with_tracker_fallback start_screen start1-jt] } {
     tux_bind_music start_screen start_screen -1
 }
 
+# Optional relaxed electronic menu theme; the original remains the fallback.
+if {[file isfile music/start1-revamp.wav] &&
+    ![catch {tux_load_music start_screen_revamp music/start1-revamp.wav} loaded] && $loaded} {
+    tux_bind_music start_screen_revamp start_screen_revamp -1
+}
+
 # Options screen
 if { [load_music_with_tracker_fallback options_screen options1-jt] } {
     tux_bind_music credits_screen options_screen -1
@@ -64,6 +70,17 @@ if { [load_music_with_tracker_fallback racing_alt race2-jt] } {
     tux_bind_music intro_alt racing_alt -1
     tux_bind_music racing_alt racing_alt -1
     tux_bind_music paused_alt racing_alt -1
+}
+
+# Three original electronic loops, independent of the Joseph Toscano tracks.
+foreach n {1 2 3} {
+    set name racing_remix$n
+    set path music/race-remix-$n.wav
+    if {[file isfile $path] && ![catch {tux_load_music $name $path} loaded] && $loaded} {
+        tux_bind_music intro_remix$n $name -1
+        tux_bind_music racing_remix$n $name -1
+        tux_bind_music paused_remix$n $name -1
+    }
 }
 
 # Game Over screen
@@ -89,6 +106,11 @@ if { [tux_load_sound fish_pickup_sound_1 sounds/fish_pickup1.wav]&&
     tux_bind_sounds item_collect fish_pickup_sound_1 \
 	                         fish_pickup_sound_2 \
 				 fish_pickup_sound_3
+}
+
+# Optional cue when the event fish requirement is reached.
+if {[file isfile sounds/fish_goal.wav] && [tux_load_sound fish_goal_sound sounds/fish_goal.wav]} {
+    tux_bind_sounds fish_goal fish_goal_sound
 }
 
 # Snow Sliding
@@ -212,6 +234,13 @@ tux_bind_texture wind_button wind_button
 if {[file isfile remaster/arena_logo.rgb]} {
     if {![catch {tux_load_texture arena_intro remaster/arena_logo.rgb 0}]} {
         tux_bind_texture arena_intro arena_intro
+    }
+}
+
+# Optional visual-only sprites; missing files leave the original visuals intact.
+foreach {name path} {herring_open remaster/herring_open.rgb cloud_puff remaster/cloud_puff.rgb weather_extra remaster/weather_icons.rgb} {
+    if {[file isfile $path] && ![catch {tux_load_texture $name $path 0}]} {
+        tux_bind_texture $name $name
     }
 }
 

@@ -29,20 +29,53 @@ if {[tux_get_race_conditions] eq "sunny"} {
     tux_fog -on -mode linear -start $bunny_fog_start -end $bunny_clip -colour {0.86 0.91 0.96 1.0}
     unset bunny_clip bunny_fog_start
     set bunny_faces {front back left right top bottom}
+    set bunny_sky_prefix sky_hd_
+    set bunny_hd_available 1
+    foreach face $bunny_faces {
+        if {![file isfile "remaster/${bunny_sky_prefix}${face}.rgb"]} {set bunny_hd_available 0}
+    }
+    if {!$bunny_hd_available} {set bunny_sky_prefix sky_}
     set bunny_sky_available 1
     foreach face $bunny_faces {
-        if {![file isfile "remaster/sky_${face}.rgb"]} {
+        if {![file isfile "remaster/${bunny_sky_prefix}${face}.rgb"]} {
             set bunny_sky_available 0
         }
     }
     # Load all six faces before replacing any original bindings.
     if {$bunny_sky_available} {
         foreach face $bunny_faces {
-            tux_load_texture "bunny_sky_$face" "remaster/sky_${face}.rgb" 0
+            tux_load_texture "bunny_sky_$face" "remaster/${bunny_sky_prefix}${face}.rgb" 0
         }
         foreach face $bunny_faces {
             tux_bind_texture "sky_$face" "bunny_sky_$face"
         }
     }
-    unset bunny_faces bunny_sky_available
+    unset bunny_faces bunny_sky_available bunny_sky_prefix bunny_hd_available
+} elseif {[tux_get_race_conditions] eq "rain" || [tux_get_race_conditions] eq "storm"} {
+    # Preserve terrain and physics; change only the shared sky, lighting and fog.
+    set bunny_weather [tux_get_race_conditions]
+    if {$bunny_weather eq "storm"} {
+        tux_course_light 0 -ambient {0.28 0.32 0.39 1.0} -diffuse {0.48 0.53 0.62 1.0}
+        set bunny_fog_colour {0.40 0.46 0.53 1.0}
+    } else {
+        tux_course_light 0 -ambient {0.38 0.43 0.49 1.0} -diffuse {0.68 0.72 0.78 1.0}
+        set bunny_fog_colour {0.56 0.62 0.67 1.0}
+    }
+    set bunny_clip [tux_get_param forward_clip_distance]
+    set bunny_fog_start [expr {$bunny_clip * 0.22}]
+    if {$bunny_fog_start < 0.0} {set bunny_fog_start 0.0}
+    if {$bunny_fog_start > 18.0} {set bunny_fog_start 18.0}
+    tux_fog -on -mode linear -start $bunny_fog_start -end $bunny_clip -colour $bunny_fog_colour
+    set bunny_faces {front back left right top bottom}
+    set bunny_sky_available 1
+    foreach face $bunny_faces {
+        if {![file isfile "remaster/sky_storm_${face}.rgb"]} {set bunny_sky_available 0}
+    }
+    if {$bunny_sky_available} {
+        foreach face $bunny_faces {
+            tux_load_texture "bunny_weather_$face" "remaster/sky_storm_${face}.rgb" 0
+        }
+        foreach face $bunny_faces {tux_bind_texture "sky_$face" "bunny_weather_$face"}
+    }
+    unset bunny_weather bunny_fog_colour bunny_clip bunny_fog_start bunny_faces bunny_sky_available
 }

@@ -3,6 +3,11 @@
 int main(void)
 {
     int i;
+    assert(race_preview_fade_step(0, 0.15, 1) > 0.49 && race_preview_fade_step(0, 0.15, 1) < 0.51);
+    assert(race_preview_fade_step(1, 0.125, 0) == 0.5);
+    assert(race_preview_fade_step(0, 1, 0) == 0);
+    assert(race_preview_fade_step(1, 1, 1) == 1);
+    assert(race_preview_fade_step(0.5, -1, 0) == 0.5);
     assert(menu_background_fade(0) == 1.0);
     assert(menu_background_fade(MENU_VIEW_SECONDS) == 1.0);
     assert(menu_background_fade(MENU_VIEW_SECONDS/2) == 0.0);

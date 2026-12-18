@@ -183,6 +183,7 @@ PROTO_PARAM_BOOL( track_marks );
 PROTO_PARAM_BOOL( ui_snow );
 PROTO_PARAM_BOOL( menu_3d_background );
 PROTO_PARAM_BOOL( menu_title_motion );
+PROTO_PARAM_BOOL( new_race_music );
 
 PROTO_PARAM_BOOL( write_diagnostic_log );
 

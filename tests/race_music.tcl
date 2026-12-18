@@ -29,6 +29,20 @@ foreach scenario {wav_success wav_failure wav_error} {
                 }
             }
         }
+        set variant_binding [list start_screen_revamp start_screen_revamp -1]
+        if {([lsearch -exact $bindings $variant_binding] >= 0) != ($scenario eq "wav_success")} {
+            error "Incorrect menu variant binding in $scenario"
+        }
+        foreach n {1 2 3} {
+            set name racing_remix$n
+            foreach ctx {intro racing paused} {
+                set binding [list ${ctx}_remix$n $name -1]
+                set should_bind [expr {$scenario eq "wav_success"}]
+                if {([lsearch -exact $bindings $binding] >= 0) != $should_bind} {
+                    error "Incorrect remix binding $binding in $scenario"
+                }
+            }
+        }
         foreach {name base} {start_screen start1-jt options_screen options1-jt racing race1-jt racing_alt race2-jt game_over wonrace1-jt} {
             set wav [lsearch -exact $loads [list $name music/$base.wav]]
             set tracker [lsearch -exact $loads [list $name music/$base.it]]

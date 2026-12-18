@@ -102,15 +102,87 @@ other courses, and switching modes; no interactive GL test is performed in CI.
 
 ### Random original race music
 
-Each new race attempt chooses independently between `race1-jt.wav` and
-`race2-jt.wav`; repeats are possible. All five original tracker music files
+Each new race attempt chooses independently among the two original tracks
+`race1-jt.wav` and `race2-jt.wav` and three new electronic loops
+`race-remix-1.wav` to `race-remix-3.wav`; repeats are possible. All five original tracker music files
 are rendered to 44.1 kHz, 16-bit stereo PCM WAV and retained alongside the WAVs.
 Each track falls back to its `.it` file if its WAV is missing or fails to load;
 rendering may differ subtly from the game's original tracker playback and loop
 boundaries should be checked by listening. Intro, racing, pause and resume should
 keep that attempt's selection. Check multiple attempts in tournament and
 practice, including disabled intro, pause/resume, mute and volume changes.
-If one music file cannot load, the other is used when available; if neither
-loads or audio is disabled, play remains silent. Selection uses its own PRNG,
+If the selected file cannot load, another available track is used and kept for
+the attempt; if none load or audio is disabled, play remains silent. Selection uses its own PRNG,
 not the random sequence used by the game. CI tests selection, Tcl fallback and SDL_mixer WAV load/play/pause using a
 dummy audio driver, but does not listen to music or exercise a physical device.
+
+### First-race and menu performance diagnostics
+
+The main menu now reuses the course already loaded for the splash background
+when going straight from splash to menu. It still resets and reloads after
+other screens/races, and the race loader's cache remains invalidated. If the
+splash course has not yet loaded, the main menu loads it as before. This removes
+one redundant load; it does not prove or fix the reported first-race stutter.
+
+To investigate on Windows, use an extracted writable source-build package and
+back up `config/options.txt`. Close the game and set or add:
+
+```
+set write_diagnostic_log true
+```
+
+Start the game, wait for the splash background, enter the main menu, and run
+Bunny Hill twice with the same settings. Note when the stutter happens, then
+quit normally. The game writes `diagnostic_log.txt` in its working directory;
+search for lines beginning `PERF`. Share those lines and the game's resolution,
+window/full-screen setting, and whether 3D menu and remaster options were on.
+The complete diagnostic log also contains system and configuration details;
+review it before sharing. Restore `write_diagnostic_log false` (or the backup)
+afterward; diagnostic logging itself affects performance and overwrites the log
+on each run.
+
+`menu_course_load`, `race_course_load`, and `tux_preload` are wall times on the
+main thread. `mode_init` records mode setup. `frames` summarizes at most the
+first 120 frames of each mode entry (or fewer if the mode ends), including
+buffer swap and any work in that loop. `over_50ms` counts sampled frames whose
+wall time exceeded 50 ms. These are not GPU timings: OpenGL work can be
+asynchronous and buffer swaps may wait for vertical sync. Short freezes outside
+these sampled frames and pauses in event handling may be missed. Logging cannot
+identify the cause on its own; compare first and second attempts and a run with
+3D menu off. Automated tests cover aggregation and menu background scheduling,
+not actual performance or rendering.
+
+### New music, camera and first-run resolution
+
+In Options, **New music** controls whether the three generated tracks are
+eligible for the next race attempt. With it Off, only the two original tracks
+are selected or used as fallback; music volume and mute remain independent.
+Check both settings across restarts and attempts. A fresh source build without
+an options file defaults to 1280x720; existing saved resolutions are preserved.
+The original packaged executable's configuration template remains unchanged.
+
+During RACING, PAUSED and RESET, the BEHIND, FOLLOW and ABOVE camera target
+is 5.2 units from Tux instead of 4.0 (30% farther); terrain clearance can
+adjust the actual distance. The prerace intro uses its original 4.0 target.
+Test all camera views on hills, trees, jumps, mirroring and reset; no collision
+or gameplay geometry changes. Automated tests cover settings, selection and
+nominal distances, not real graphical framing or device compatibility.
+
+## Portable Windows download
+
+The Windows source workflow builds the remaster from source and publishes the
+`TuxRacerWin-Revamp-portable` artifact. GitHub compresses the staged game folder
+once; after downloading and extracting that ZIP, run the root
+`TuxRacerWin.exe`. There is no second archive inside. The launcher and data are
+at the root, while the game executable and bundled DLLs are in `runtime/`.
+The launcher uses the correct working directory even when opened from elsewhere.
+CI checks the staged package for required files, nested archives and player
+saves. The separate `windows-source-comparison` artifact retains build evidence.
+
+The staging script refuses an existing destination rather than deleting it.
+It checks ordinary PE imports recursively and fails on a missing non-system
+DLL or failed inspection; this does not prove completeness for DLLs loaded
+dynamically. `bash tests/stage_windows_test.sh` exercises those failure cases
+without Windows. CI tests do not replace testing startup, graphics, audio and
+gameplay on a real Windows machine. Keep the original executable and its
+assets as the reference; this portable artifact is the source remaster.

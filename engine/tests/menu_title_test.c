@@ -19,6 +19,11 @@ int main(void)
     for (i=0; i<sizeof(screens)/sizeof(screens[0]); ++i) {
         int w=screens[i][0], h=screens[i][1];
         menu_title_pose_t still=menu_title_pose(w,h,123.0,0);
+        menu_title_pose_t main_pose=menu_title_main_pose(w,h,0,0);
+        int button_top=(int)(0.4*h-115)+230;
+        if (button_top > h-128) button_top=h-128;
+        assert(menu_title_subtitle_y(h, main_pose) >= button_top + 4);
+        assert(splash_title_subtitle_y(h, still) > h*.24 + 30);
         assert(still.roll==0 && still.pitch==0 && still.yaw==20 && still.glow==0 && still.depth>0);
         for (t=0; t<1000; ++t) {
             menu_title_pose_t p=menu_title_pose(w,h,t*.04,1);

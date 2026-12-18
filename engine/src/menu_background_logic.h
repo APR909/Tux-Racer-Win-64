@@ -4,6 +4,21 @@
 #define MENU_VIEW_SECONDS 20.0
 #define MENU_FADE_SECONDS 1.5
 #define MENU_VIEW_COUNT 5
+#define RACE_PREVIEW_FADE_OUT_SECONDS 0.25
+#define RACE_PREVIEW_FADE_IN_SECONDS 0.30
+#define RACE_PREVIEW_SETTLE_SECONDS 0.35
+
+static double race_preview_fade_step(double visibility, double elapsed, int show)
+{
+    double amount;
+    if (elapsed < 0) elapsed = 0;
+    if (elapsed > 0.25) elapsed = 0.25;
+    amount = elapsed / (show ? RACE_PREVIEW_FADE_IN_SECONDS : RACE_PREVIEW_FADE_OUT_SECONDS);
+    visibility += show ? amount : -amount;
+    if (visibility < 0) visibility = 0;
+    if (visibility > 1) visibility = 1;
+    return visibility;
+}
 
 typedef struct { double x, z, target_x, target_z; } menu_camera_path_t;
 static menu_camera_path_t menu_camera_path(double width, double length, double elapsed)

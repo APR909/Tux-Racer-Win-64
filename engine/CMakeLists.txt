@@ -53,6 +53,18 @@ target_link_libraries(tuxracer PRIVATE
     SDL2_mixer::SDL2_mixer
 )
 
+if(WIN32)
+    # A distinct executable name and Windows version metadata make this build
+    # identifiable without changing the checked-in original executable.
+    enable_language(RC)
+    target_sources(tuxracer PRIVATE cmake/tuxracer-win.rc)
+    set_target_properties(tuxracer PROPERTIES OUTPUT_NAME TuxRacerWin)
+    # Root launcher starts the real game beside the bundled runtime DLLs.
+    add_executable(tuxracer_launcher WIN32 windows/launcher.c cmake/tuxracer-win.rc)
+    set_target_properties(tuxracer_launcher PROPERTIES OUTPUT_NAME TuxRacerWin
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/launcher")
+endif()
+
 if(APPLE)
     target_compile_definitions(tuxracer PRIVATE GL_SILENCE_DEPRECATION=1)
     target_link_libraries(tuxracer PRIVATE OpenGL::GLU)
@@ -101,7 +113,8 @@ if(TUXRACER_BUILD_TESTS)
     add_executable(options_config_test tests/options_config_test.c ${TEST_COMMON_SOURCES} mods/mods.c)
     add_executable(tournament_progress_test tests/tournament_progress_test.c ${PROGRESS_TEST_SOURCES} mods/mods.c)
     add_executable(menu_background_state_test tests/menu_background_state_test.c ${MENU_TEST_SOURCES} mods/mods.c)
-    foreach(test_target race_score_test save_roundtrip_test bunny_runtime_test options_config_test tournament_progress_test menu_background_state_test)
+    add_executable(menu_audio_integration_test tests/menu_audio_integration_test.c ${TEST_COMMON_SOURCES} mods/mods.c)
+    foreach(test_target race_score_test save_roundtrip_test bunny_runtime_test options_config_test tournament_progress_test menu_background_state_test menu_audio_integration_test)
         target_compile_definitions(${test_target} PRIVATE HAVE_CONFIG_H=1)
         target_include_directories(${test_target} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated ${TCL_INCLUDE_PATH} src mods)
         target_link_libraries(${test_target} PRIVATE TuxRacer::TclCore SDL2::SDL2 SDL2_mixer::SDL2_mixer OpenGL::GL OpenGL::GLU)

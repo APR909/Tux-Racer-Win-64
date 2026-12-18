@@ -30,8 +30,9 @@ cmake -S "$ROOT" -B "$BUILD_DIR" \
 cmake --build "$BUILD_DIR" -j"$(nproc)"
 
 "$ROOT/scripts/stage-windows.sh" \
-    "$BUILD_DIR/tuxracer.exe" \
+    "$BUILD_DIR/TuxRacerWin.exe" \
     "$ROOT/data" \
     "$TUXRACER_MINGW_DEPS/bin" \
     "$STAGE_DIR" \
-    "$TUXRACER_MINGW_TOOLCHAIN/bin/${TRIPLET}-objdump"
+    "$TUXRACER_MINGW_TOOLCHAIN/bin/${TRIPLET}-objdump" \
+    "$BUILD_DIR/launcher/TuxRacerWin.exe"

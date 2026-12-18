@@ -50,18 +50,18 @@ That script:
    copy-pasteable `pacman` line if something is missing;
 2. configures with the `windows-msys2` preset (`CMakePresets.json`, Ninja,
    Release, `CMAKE_PREFIX_PATH=$MINGW_PREFIX`);
-3. builds `tuxracer.exe`;
+3. builds `TuxRacerWin.exe`;
 4. stages a portable folder via `scripts/stage-windows.sh`:
 
 ```
 build/windows-msys2/package/
-    tuxracer.exe
+    TuxRacerWin.exe
     SDL2.dll  SDL2_mixer.dll  tcl86.dll  libvorbis-0.dll ...
     data/     (courses, textures, models-as-Tcl, sounds, music)
     COPYING  README.txt
 ```
 
-Run it directly: `build/windows-msys2/package/tuxracer.exe`.
+Run it directly: `build/windows-msys2/package/TuxRacerWin.exe`.
 Options are saved to `package/config/options.txt`, so the folder stays portable —
 zip it and hand it to anyone.
 

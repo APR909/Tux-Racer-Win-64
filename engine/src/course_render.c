@@ -1,4 +1,5 @@
 #include "course_remaster.h"
+#include "fish_effects_logic.h"
 /* 
  * Tux Racer 
  * Copyright (C) 1999-2001 Jasmin F. Patry
@@ -415,6 +416,37 @@ void draw_sky(point_t pos)
   glEnd();
 
 
+  /* Soft cloud sprites on the inner skybox, with a small bounded drift.
+   * Drawn after the sky and before terrain; no depth or physics changes. */
+  if (g_game.race.conditions == RACE_CONDITIONS_SUNNY &&
+      remaster_course_enabled(g_game.race.course, getparam_bunny_hill_remaster(),
+                              getparam_other_courses_remaster())) {
+      GLuint clouds;
+      if (get_texture_binding("cloud_puff", &clouds)) {
+          int i;
+          double drift = 0.08 * sin(g_game.secs_since_start * 0.025);
+          glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_COLOR_BUFFER_BIT | GL_TEXTURE_BIT);
+          glDisable(GL_FOG);
+          glEnable(GL_TEXTURE_2D);
+          glEnable(GL_BLEND);
+          glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+          glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+          glBindTexture(GL_TEXTURE_2D, clouds);
+          glColor4f(1, 1, 1, 0.60f);
+          for (i = 0; i < 4; ++i) {
+              glPushMatrix();
+              glRotatef(i * 90.0f, 0, 1, 0);
+              glBegin(GL_QUADS);
+              glTexCoord2f(0,0); glVertex3f(-.88 + drift, .18, -.97);
+              glTexCoord2f(1,0); glVertex3f( .88 + drift, .18, -.97);
+              glTexCoord2f(1,1); glVertex3f( .88 + drift, .94, -.97);
+              glTexCoord2f(0,1); glVertex3f(-.88 + drift, .94, -.97);
+              glEnd();
+              glPopMatrix();
+          }
+          glPopAttrib();
+      }
+  }
   glPopMatrix();
 
 }
@@ -566,6 +598,18 @@ void draw_trees()
 	    itemRadius = itemLocs[i].diam/2.;
 	    itemHeight = itemLocs[i].height;
 
+            /* The herring is an existing flat sprite: rotate it visually and
+             * alternate a second mouth frame; collision data is untouched. */
+            if (getparam_realistic_models() && item_name && strcmp(item_name, "herring") == 0) {
+                GLuint fish_frame = texture_id;
+                if (fish_mouth_open(g_game.secs_since_start, (unsigned)i)) {
+                    GLuint opened;
+                    if (get_texture_binding("herring_open", &opened)) fish_frame = opened;
+                }
+                glBindTexture(GL_TEXTURE_2D, fish_frame);
+                glRotatef((GLfloat)fish_spin_angle(g_game.secs_since_start, (unsigned)i), 0, 1, 0);
+            }
+
 	    if ( item_types[item_type].use_normal ) {
 		normal = item_types[item_type].normal;
 	    } else {
@@ -574,6 +618,7 @@ void draw_trees()
 	    }
 
 	    if (normal.y == 1.0) {
+                glPopMatrix();
 		continue;
 	    }
 

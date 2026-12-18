@@ -56,3 +56,22 @@ functional difference. To achieve stronger reproducibility, archive/pin the
 exact original toolchain and dependencies, confirm the source revision and
 flags, control timestamps/build paths, and compare two clean builds with the
 same inputs. Do not treat an identical or different hash as a gameplay test.
+
+## Windows application identity
+
+The source-build package uses `TuxRacerWin.exe`, a window title beginning
+`Tux Racer Win`, and Windows version resources identifying its product and file
+description as `Tux Racer Win`. This gives operating-system tools and graphics
+software distinct metadata from the bundled original `tuxracer.exe`, which is
+not renamed or modified. The build scripts, staged README, comparison workflow,
+and Windows metadata check all use the source-build filename.
+
+NVIDIA controls application detection, supported-game databases and driver
+profile names. Neither the executable name nor Windows metadata guarantees that
+NVIDIA App will detect this game or display that name, or provide game-specific
+optimizations. After extracting a fresh package, launch `TuxRacerWin.exe`, then
+try a games rescan or manually select that executable if the installed NVIDIA
+software offers it. Old cached entries and existing application profiles may
+need user attention. Renaming can also cause existing per-executable driver
+settings or shortcuts to stop applying; do not remove the original installation.
+This identification needs testing on a real NVIDIA-equipped Windows system.

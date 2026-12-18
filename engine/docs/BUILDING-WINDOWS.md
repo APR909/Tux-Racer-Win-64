@@ -64,13 +64,13 @@ export TUXRACER_MINGW_DEPS=/path/to/deps/clang64
 ```
 
 The script configures CMake with `cmake/toolchain-mingw64.cmake`, builds
-`tuxracer.exe`, then copies the executable, the whole `data/` tree and the
+`TuxRacerWin.exe`, then copies the executable, the whole `data/` tree and the
 transitive closure of the DLL imports into `build-windows/package/`, which is a
 self-contained, portable game folder:
 
 ```
 package/
-  tuxracer.exe
+  TuxRacerWin.exe
   SDL2.dll  SDL2_mixer.dll  tcl86.dll  libvorbis-0.dll  ...
   data/            (courses, textures, sounds, music, Tcl scripts)
   config/          (created on first save: options.txt)
@@ -126,12 +126,16 @@ compiler reported:
 * Wine testing: the build runs under Wine 12 with the host's OpenGL
   (llvmpipe/Mesa) — no Windows-specific workarounds were needed.
 
-## Verification performed
+## Historical upstream verification
+
+The following records checks from the upstream source archive before the
+Tux Racer Win rename and later remaster changes. They do not verify the current
+build; retest it on Windows.
 
 | Check | Result |
 |---|---|
 | Clean cross-build from scratch | ✅ no errors, no Windows-specific warnings left |
-| `tuxracer.exe` loads, DLL closure complete | ✅ (also with only the files in `package/`) |
+| Previous `tuxracer.exe` loads, DLL closure complete | ✅ (also with only the files in `package/`) |
 | Tcl interpreter + course/event data loading | ✅ menus, event/cup select, course previews |
 | Race runs (physics, terrain, sky, HUD, Tux, herring, snow) | ✅ `docs/images/windows-race.png` |
 | Portable config save on exit | ✅ `config/options.txt` created next to the exe |

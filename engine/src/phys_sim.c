@@ -1,3 +1,4 @@
+#include "fish_effects_logic.h"
 /* 
  * Tux Racer 
  * Copyright (C) 1999-2001 Jasmin F. Patry
@@ -721,7 +722,6 @@ void check_item_collection( player_data_t *plyr, point_t pos )
     point_t loc;
     vector_t distvec;
     scalar_t squared_dist;
-    int item_type;
 
     /* These variables are used to cache collision detection results */
     static point_t last_collision_pos = { -999, -999, -999 };
@@ -735,8 +735,6 @@ void check_item_collection( player_data_t *plyr, point_t pos )
 
     items = get_item_locs();
     num_items = get_num_items();
-    item_type = items[0].item_type;
-
     for (i=0; i<num_items; i++) {
 
 	if ( items[i].collectable != 1 ) {
@@ -763,8 +761,14 @@ void check_item_collection( player_data_t *plyr, point_t pos )
 	    /* close enough to hitting the flag */
 	    /* play a noise? */
 	    items[i].collectable = 0;
+            int before = plyr->herring;
 	    plyr->herring += 1;
 	    play_sound( "item_collect", 0 );
+            if (g_game.difficulty >= 0 && g_game.difficulty < DIFFICULTY_NUM_LEVELS &&
+                fish_goal_crossed(g_game.practicing, g_game.race.herring_req[g_game.difficulty],
+                                  before, plyr->herring)) {
+                play_sound("fish_goal", 0);
+            }
 	}
 
     } 
