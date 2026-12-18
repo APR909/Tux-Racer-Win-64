@@ -19,11 +19,11 @@ case "$platform" in
   macos)
     app="$dest/Tux Racer Revamp.app/Contents"
     mkdir -p "$app/MacOS" "$app/Resources"
-    cp "$game" "$app/MacOS/tuxracer"
+    cp "$game" "$app/MacOS/tuxracer-game"
     cp "$root/unix/macos-launch" "$app/MacOS/TuxRacer"
     cp "$root/unix/Info.plist" "$app/Info.plist"
     cp -R "$data" "$app/Resources/data"
-    chmod 755 "$app/MacOS/tuxracer" "$app/MacOS/TuxRacer"
+    chmod 755 "$app/MacOS/tuxracer-game" "$app/MacOS/TuxRacer"
     ;;
   *) echo "Unknown platform: $platform" >&2; exit 2 ;;
 esac

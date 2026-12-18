@@ -26,19 +26,25 @@ A graphical desktop and a working OpenGL driver are required.
 
 ## macOS
 
-Select the Intel or Apple Silicon artifact. The unsigned application requires
-Homebrew **on the same architecture** and these packages:
+Select the Intel or Apple Silicon artifact. The unsigned application requires dependencies installed for the same CPU
+architecture. For Apple Silicon, install Homebrew and run:
 
 ```sh
 brew install sdl2 sdl2_mixer tcl-tk@8
 ```
 
-Homebrew library versions can change: the CI-built app may require the same
+For Intel, install [MacPorts](https://www.macports.org/install.php) and run:
+
+```sh
+sudo port install libsdl2 libsdl2_mixer tcl
+```
+
+Library versions can change: the CI-built app may require the same
 library versions used by its build. If macOS cannot find a library, build the
 app locally following the steps below. After extracting, restore permissions:
 
 ```sh
-chmod +x 'Tux Racer Revamp.app/Contents/MacOS/'{TuxRacer,tuxracer}
+chmod +x 'Tux Racer Revamp.app/Contents/MacOS/'{TuxRacer,tuxracer-game}
 open 'Tux Racer Revamp.app'
 ```
 
@@ -52,12 +58,14 @@ made. A working macOS OpenGL implementation is required.
 Install CMake 3.24+, Ninja, a C/C++ compiler, SDL2, SDL2_mixer, Tcl 8.6,
 OpenGL and GLU development files. On Ubuntu install `libsdl2-dev`,
 `libsdl2-mixer-dev`, `tcl-dev`, `libgl1-mesa-dev`, `libglu1-mesa-dev`,
-`cmake` and `ninja-build`. On macOS install `cmake ninja sdl2 sdl2_mixer
-tcl-tk@8` via Homebrew and Xcode command-line tools.
+`cmake` and `ninja-build`. On Apple Silicon macOS install `cmake ninja sdl2
+sdl2_mixer tcl-tk@8` via Homebrew and Xcode command-line tools. On Intel macOS,
+install `cmake ninja libsdl2 libsdl2_mixer tcl` via MacPorts.
 
 ```sh
-# On macOS only:
+# On Apple Silicon macOS only:
 export CMAKE_PREFIX_PATH="$(brew --prefix tcl-tk@8):$(brew --prefix)"
+# On Intel macOS instead: export CMAKE_PREFIX_PATH=/opt/local
 cmake -S engine -B engine/build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DTUXRACER_MODS=OFF
 cmake --build engine/build/native --parallel
 # Choose linux or macos. The destination must not exist.
