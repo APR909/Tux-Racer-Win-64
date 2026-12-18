@@ -26,3 +26,16 @@ courses, and verify results, lives and progress with a backed-up config folder.
 Automated tests cover the camera path, setting persistence, state isolation and
 cache invalidation with mocked loading; they do not create a GL context or
 validate visual appearance, driver compatibility or performance.
+
+## Main menu title
+
+The main menu uses a 1024x512 RGBA upscale of the original 256x128 logo,
+not a newly drawn or AI-generated logo. The original texture is retained and
+used on other screens and as a fallback. The main menu adds a restrained sway
+and blue shimmer, and scales the title for larger windows. Under Options,
+**Title motion** switches both effects off; the high-resolution title remains.
+
+`python scripts/build-menu-title.py` (Pillow required) regenerates the SGI file
+from the original texture. CI checks the image header and real SGI decoding,
+Tcl fallback, layout bounds and configuration persistence, but does not verify
+OpenGL rendering, color, transparency, readability or animation visually.

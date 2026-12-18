@@ -35,6 +35,18 @@ for course in courses:
     if not (course.parent / "trees.rgb").is_file():
         errors.append(f"{course.relative_to(root)}: missing trees.rgb")
 
+# High-resolution logo retains original RGBA format and aspect ratio.
+logo = data / "remaster/menu_title_hd.rgb"
+if not logo.is_file():
+    errors.append("Missing HD menu title")
+else:
+    raw_logo = logo.read_bytes()
+    if (len(raw_logo) != 512 + 1024 * 512 * 4 or
+        struct.unpack(">HBBHHHH", raw_logo[:12]) != (474, 0, 1, 3, 1024, 512, 4)):
+        errors.append("Invalid HD menu title SGI texture")
+    elif 0 not in raw_logo[512 + 3 * 1024 * 512:] or 255 not in raw_logo[512 + 3 * 1024 * 512:]:
+        errors.append("HD menu title alpha channel lacks transparent or opaque pixels")
+
 # The optional Bunny Hill profile uses uncompressed 8-bit, three-channel SGI
 # images supported by the engine's image loader. Check headers and payloads.
 for name in ("snow", "ice", "sky_front", "sky_back", "sky_left", "sky_right", "sky_top", "sky_bottom"):

@@ -209,6 +209,12 @@ tux_bind_texture menu_top_right menu_top_right
 
 tux_load_texture menu_title textures/menu_title.rgb 0
 tux_bind_texture menu_title menu_title
+# Keep the original binding for every other menu and for fallback.
+if {[file isfile remaster/menu_title_hd.rgb]} {
+    if {![catch {tux_load_texture menu_title_hd remaster/menu_title_hd.rgb 0}]} {
+        tux_bind_texture menu_title_hd menu_title_hd
+    }
+}
 
 # Tux life icon
 tux_load_texture tux_life textures/tuxlife.rgb 0
