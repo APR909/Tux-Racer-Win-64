@@ -1,68 +1,92 @@
-"""Rebuild the Revamp menu variant from the original rendered WAV.
+"""Create the relaxed Revamp menu loop (Python 3 and NumPy).
 
-Requires FFmpeg on PATH (or FFMPEG_BINARY) and NumPy. The original composition
-and samples remain those of Joseph Toscano; only a drum arrangement is new.
+A new, simple melody and warm electronic tones inspired by the light-hearted
+retro feel of Tux Racer. No original tracker samples or melody are used. The
+original Joseph Toscano theme remains available when New music is disabled.
 """
 from pathlib import Path
-import os
-import subprocess
-import tempfile
+import math
 import wave
 import numpy as np
 
-root = Path(__file__).resolve().parents[1]
-src = root/'data/music/start1-jt.wav'
-out = root/'data/music/start1-revamp.wav'
-rate = 44100
-with tempfile.TemporaryDirectory() as tmp:
-    sped = Path(tmp)/'sped.wav'
-    subprocess.run([os.environ.get('FFMPEG_BINARY', 'ffmpeg'), '-v', 'error', '-y',
-                    '-i', str(src), '-af', 'atempo=1.08', '-ar', str(rate), '-ac', '2',
-                    '-c:a', 'pcm_s16le', str(sped)], check=True)
-    with wave.open(str(sped), 'rb') as f:
-        assert f.getnchannels() == 2 and f.getsampwidth() == 2 and f.getframerate() == rate
-        music = np.frombuffer(f.readframes(f.getnframes()), dtype='<i2').astype(np.float32).reshape(-1,2)/32768
+RATE = 44100
+BPM = 76
+BEAT = 60.0 / BPM
+BARS = 8
+FRAMES = round(BARS * 4 * BEAT * RATE)
+DURATION = FRAMES / RATE
+# Exactly fit all beats into the sample-accurate loop, avoiding accumulated drift.
+BEAT = DURATION / (BARS * 4)
+LEFT = np.zeros(FRAMES, dtype=np.float64)
+RIGHT = np.zeros(FRAMES, dtype=np.float64)
 
-rng = np.random.default_rng(1776)
-drums = np.zeros_like(music)
-def add(at, clip, level, pan=0):
-    offset = round(at*rate)
-    if offset >= len(drums): return
-    n = min(len(clip), len(drums)-offset)
-    drums[offset:offset+n,0] += clip[:n]*level*(1-pan)
-    drums[offset:offset+n,1] += clip[:n]*level*(1+pan)
 
-def kick():
-    t = np.arange(round(.24*rate))/rate
-    return np.sin(2*np.pi*(45*t + 95*(1-np.exp(-t*24))/24))*np.exp(-t*16)
-def snare():
-    t=np.arange(round(.14*rate))/rate
-    noise=rng.standard_normal(len(t))
-    return (.48*(noise-np.r_[0,noise[:-1]]*.55)+.3*np.sin(2*np.pi*190*t))*np.exp(-t*25)
-def hat():
-    t=np.arange(round(.045*rate))/rate
-    noise=rng.standard_normal(len(t))
-    return (noise-np.r_[0,noise[:-1]]*.8)*np.exp(-t*90)
+def place(beat, samples, gain, pan=0.0):
+    """Mix tails circularly so the end naturally rings into the loop start."""
+    start = round(beat * BEAT * RATE)
+    indices = (np.arange(len(samples)) + start) % FRAMES
+    np.add.at(LEFT, indices, samples * gain * (1 - pan))
+    np.add.at(RIGHT, indices, samples * gain * (1 + pan))
 
-# The original Impulse Tracker header has initial tempo 115, speed 4. A
-# half-time pulse is 86.25 BPM before the 8% speed increase. This is an
-# arrangement estimate; tracker tempo changes could affect alignment.
-beat=60/(115*.75*1.08)
-for i in range(int(len(music)/rate/beat)+1):
-    at=i*beat
-    if i%2 == 0: add(at, kick(), .28)
-    else: add(at, snare(), .16, -.08)
-    add(at, hat(), .07, -.25)
-    add(at+beat/2, hat(), .10, .25)
-    if i%8 == 7:
-        add(at+beat*.75, hat(), .08)
 
-# Mix conservatively; a soft limiter keeps the added percussion from clipping.
-mix = np.tanh((music*.72 + drums*.80)*1.05)/np.tanh(1.05)
-fade=round(rate*.015)
-ramp=np.linspace(0,1,fade,dtype=np.float32)[:,None]
-mix[:fade]*=ramp; mix[-fade:]*=ramp[::-1]
-pcm=np.asarray(np.clip(mix,-1,1)*32767,dtype='<i2')
-with wave.open(str(out),'wb') as f:
-    f.setnchannels(2); f.setsampwidth(2); f.setframerate(rate); f.writeframes(pcm.tobytes())
-print('Created',out,'seconds:',round(len(mix)/rate,2))
+def freq(midi):
+    return 440 * 2 ** ((midi - 69) / 12)
+
+
+def bell(note, duration=2.6):
+    t = np.arange(round(duration * RATE)) / RATE
+    f = freq(note)
+    env = (1 - np.exp(-t * 30)) * np.exp(-t * 1.8)
+    return env * (np.sin(2 * np.pi * f * t) +
+                  .22 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t * 1.4) +
+                  .06 * np.sin(2 * np.pi * 3 * f * t) * np.exp(-t * 3))
+
+
+def pad(note, duration):
+    t = np.arange(round(duration * RATE)) / RATE
+    f = freq(note)
+    env = np.minimum(t / .38, 1.0) * np.minimum((duration - t) / .55, 1.0)
+    return env * (np.sin(2 * np.pi * f * t) +
+                  .16 * np.sin(2 * np.pi * 2 * f * t))
+
+
+def bass(note, duration=1.9):
+    t = np.arange(round(duration * RATE)) / RATE
+    env = (1 - np.exp(-t * 16)) * np.exp(-t * 1.9)
+    return env * np.sin(2 * np.pi * freq(note) * t)
+
+
+# Eight slow bars: D, B minor, G, A; a few notes per bar leave space.
+chords = [(62, 66, 69), (59, 62, 66), (55, 59, 62), (57, 61, 64)]
+melody = [
+    [(0, 74), (1.5, 78), (3, 81)],
+    [(0, 78), (2, 74), (3.5, 71)],
+    [(0, 74), (1.5, 79), (3, 78)],
+    [(0, 76), (2, 73), (3.5, 69)],
+    [(0, 74), (1.5, 78), (3, 81)],
+    [(0, 83), (2, 78), (3.5, 74)],
+    [(0, 79), (1.5, 78), (3, 74)],
+    [(0, 76), (2, 73), (3, 74)],
+]
+for bar in range(BARS):
+    chord = chords[bar % 4]
+    for i, note in enumerate(chord):
+        place(bar * 4, pad(note, 4.35 * BEAT), .035, (i - 1) * .35)
+    place(bar * 4, bass(chord[0] - 24), .12)
+    place(bar * 4 + 2, bass(chord[0] - 12), .045, -.12)
+    for i, (offset, note) in enumerate(melody[bar]):
+        place(bar * 4 + offset, bell(note), .115, -.22 if i % 2 == 0 else .22)
+        # A faint delayed echo, wrapped around the loop rather than cut off.
+        place(bar * 4 + offset + .75, bell(note), .018, .35 if i % 2 == 0 else -.35)
+
+# Gentle soft limiting, then a common gain. There is no hard end-of-loop fade.
+track = np.column_stack((LEFT, RIGHT))
+track = np.tanh(track * 1.2) / 1.2 * 1.6
+pcm = np.asarray(np.clip(track, -1, 1) * 32767, dtype='<i2')
+out = Path(__file__).resolve().parents[1] / 'data/music/start1-revamp.wav'
+with wave.open(str(out), 'wb') as f:
+    f.setnchannels(2)
+    f.setsampwidth(2)
+    f.setframerate(RATE)
+    f.writeframes(pcm.tobytes())
+print(f'Created {out}: {DURATION:.2f}s, peak {np.max(np.abs(track)):.3f}, RMS {np.sqrt(np.mean(track**2)):.3f}')

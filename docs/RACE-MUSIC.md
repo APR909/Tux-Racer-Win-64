@@ -24,22 +24,19 @@ with a dummy driver. Listen in Windows to check style, loudness relative to the
 original tracks, audible loop seams and pause/resume behavior. The original
 tracks and their tracker-format fallbacks remain unchanged.
 
-## Revamp menu variant
+## Relaxed menu theme
 
-The splash and menu use `start1-revamp.wav` by default; it is a processed
-variant of Joseph Toscano's original `start1-jt.wav`, not a new composition.
-The initial 8% speed adjustment was reported as hard to notice. This version
-adds a distinct synthesized drum arrangement while keeping the original melody,
-and uses a short fade at the loop boundary. The percussion's timing is estimated
-from the original module's initial tracker tempo and may need listening tests.
+With **New music: On** (the default), the splash and menus use the new
+`start1-revamp.wav`: a slow, sparse electronic melody with soft bell, pad and
+bass sounds, inspired by the light-hearted retro character of the original.
+It is a new composition, not a rearrangement or a recording of the original
+melody. It loops for approximately 25 seconds. The original Joseph Toscano
+music and tracker fallback remain unchanged; **New music: Off** restores it
+and limits race music to the two original tracks. If the new file is missing
+or cannot play, the original menu theme is used automatically.
 
-All menu screens use the same context, so transitioning between them does not
-restart it. **Options → New music: On** enables the variant and new race themes;
-Off restores the originals. If the menu variant is missing or cannot play, the
-original is used. `scripts/build-menu-remix.py` regenerates the track from the
-original WAV using FFmpeg and NumPy. The original music is preserved and is
-credited to Joseph Toscano in `data/music/readme`.
-
-CI exercises the actual startup Tcl bindings and engine music switching using
-SDL_mixer's dummy audio driver, as well as individual audio file loading. A real
-Windows listening test is still needed to judge style, volume and loop timing.
+The same music context is shared across menu screens so it continues rather
+than restarting. `scripts/build-menu-remix.py` regenerates the theme using
+Python and NumPy. CI verifies the file, actual Tcl binding and selection,
+fallback and SDL_mixer playback with a dummy audio driver. A Windows listening
+test is still needed to judge the melody, relative volume and loop seam.
