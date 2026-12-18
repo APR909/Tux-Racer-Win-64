@@ -34,7 +34,7 @@ cp -r "$DATA_DIR" "$OUT_DIR/data"
 # checks ordinary PE imports, not DLLs loaded dynamically at runtime.
 is_windows_system_dll() {
     case "$1" in
-        api-ms-win-*.dll|ext-ms-win-*.dll|kernel32.dll|kernelbase.dll|ntdll.dll|user32.dll|gdi32.dll|gdi32full.dll|win32u.dll|advapi32.dll|ole32.dll|oleaut32.dll|combase.dll|shell32.dll|shlwapi.dll|shcore.dll|comdlg32.dll|comctl32.dll|rpcrt4.dll|secur32.dll|crypt32.dll|bcrypt.dll|bcryptprimitives.dll|ncrypt.dll|userenv.dll|ws2_32.dll|wsock32.dll|iphlpapi.dll|dnsapi.dll|winhttp.dll|wininet.dll|wldap32.dll|normaliz.dll|version.dll|winmm.dll|winspool.drv|imm32.dll|dwmapi.dll|setupapi.dll|cfgmgr32.dll|hid.dll|psapi.dll|avrt.dll|powrprof.dll|opengl32.dll|glu32.dll|msvcrt.dll|ucrtbase.dll|msvcp_win.dll) return 0 ;;
+        api-ms-win-*.dll|ext-ms-win-*.dll|kernel32.dll|kernelbase.dll|ntdll.dll|netapi32.dll|netutils.dll|samlib.dll|wintrust.dll|cryptbase.dll|sspicli.dll|uxtheme.dll|propsys.dll|mmdevapi.dll|dxgi.dll|d3d11.dll|d3d9.dll|dsound.dll|dinput8.dll|dbghelp.dll|wtsapi32.dll|oleacc.dll|msimg32.dll|user32.dll|gdi32.dll|gdi32full.dll|win32u.dll|advapi32.dll|ole32.dll|oleaut32.dll|combase.dll|shell32.dll|shlwapi.dll|shcore.dll|comdlg32.dll|comctl32.dll|rpcrt4.dll|secur32.dll|crypt32.dll|bcrypt.dll|bcryptprimitives.dll|ncrypt.dll|userenv.dll|ws2_32.dll|wsock32.dll|iphlpapi.dll|dnsapi.dll|winhttp.dll|wininet.dll|wldap32.dll|normaliz.dll|version.dll|winmm.dll|winspool.drv|imm32.dll|dwmapi.dll|setupapi.dll|cfgmgr32.dll|hid.dll|psapi.dll|avrt.dll|powrprof.dll|opengl32.dll|glu32.dll|msvcrt.dll|ucrtbase.dll|msvcp_win.dll) return 0 ;;
         *) return 1 ;;
     esac
 }
