@@ -19,6 +19,7 @@
 
 #include "tuxracer.h"
 #include "audio.h"
+#include "race_music.h"
 #include "game_config.h"
 #include "multiplayer.h"
 #include "gl_util.h"
@@ -101,7 +102,7 @@ void paused_init(void)
     winsys_set_motion_func( ui_event_motion_func );
     winsys_set_passive_motion_func( ui_event_motion_func );
 
-    play_music( "paused" );
+    play_race_music( RACE_MUSIC_PAUSED );
 }
 
 void paused_loop( scalar_t time_step )

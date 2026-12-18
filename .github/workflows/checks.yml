@@ -9,6 +9,7 @@ jobs:
       - run: tclsh tests/course_metadata.tcl
       - run: tclsh tests/bunny_visuals.tcl
       - run: tclsh tests/tux_model.tcl
+      - run: tclsh tests/race_music.tcl
       - run: python3 tests/check_assets.py
       - run: python3 tests/options_font_metrics.py
   windows-package:

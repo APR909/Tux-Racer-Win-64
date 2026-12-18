@@ -99,3 +99,14 @@ Compare the first and second starts of the same course after a fresh launch,
 with diagnostic logging disabled. Try both original and remastered models and
 also `use_sphere_display_list false`. Check menu responsiveness, Tux appearance,
 other courses, and switching modes; no interactive GL test is performed in CI.
+
+### Random original race music
+
+Each new race attempt chooses independently between `race1-jt.it` and
+`race2-jt.it`; repeats are possible. Intro, racing, pause and resume should
+keep that attempt's selection. Check multiple attempts in tournament and
+practice, including disabled intro, pause/resume, mute and volume changes.
+If one music file cannot load, the other is used when available; if neither
+loads or audio is disabled, play remains silent. Selection uses its own PRNG,
+not the random sequence used by the game. CI tests selection and Tcl bindings,
+but does not listen to music or exercise an actual audio device.

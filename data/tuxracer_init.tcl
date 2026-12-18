@@ -45,6 +45,13 @@ if { [tux_load_music racing music/race1-jt.it] } {
     tux_bind_music paused racing -1
 }
 
+# Alternative original race music; the engine selects a track once per attempt.
+if { [tux_load_music racing_alt music/race2-jt.it] } {
+    tux_bind_music intro_alt racing_alt -1
+    tux_bind_music racing_alt racing_alt -1
+    tux_bind_music paused_alt racing_alt -1
+}
+
 # Game Over screen
 if { [tux_load_music game_over music/wonrace1-jt.it] } {
     tux_bind_music game_over game_over 1

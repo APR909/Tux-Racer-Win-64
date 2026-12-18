@@ -20,6 +20,7 @@
 
 #include "tuxracer.h"
 #include "audio.h"
+#include "race_music.h"
 #include "keyboard.h"
 #include "keyframe.h"
 #include "course_render.h"
@@ -108,7 +109,7 @@ void racing_init(void)
 
     g_game.race_aborted = False;
 
-    play_music( "racing" );
+    play_race_music( RACE_MUSIC_RACING );
     /* play_sound( "start_race", 0 ); */
 }
 

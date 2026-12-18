@@ -19,6 +19,7 @@
 
 #include "tuxracer.h"
 #include "audio.h"
+#include "race_music.h"
 #include "keyframe.h"
 #include "course_render.h"
 #include "multiplayer.h"
@@ -98,7 +99,7 @@ void intro_init(void)
 	}
     }
 
-    play_music( "intro" );
+    play_race_music( RACE_MUSIC_INTRO );
 }
 
 void intro_loop( scalar_t time_step )

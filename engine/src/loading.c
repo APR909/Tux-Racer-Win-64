@@ -19,6 +19,7 @@
 
 #include "tuxracer.h"
 #include "audio.h"
+#include "race_music.h"
 #include "game_config.h"
 #include "multiplayer.h"
 #include "gl_util.h"
@@ -98,6 +99,7 @@ void loading_init(void)
     winsys_set_motion_func( NULL );
     winsys_set_passive_motion_func( NULL );
 
+    race_music_begin_attempt();
     play_music( "loading" );
 }
 
