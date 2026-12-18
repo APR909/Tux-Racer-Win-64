@@ -2,3 +2,7 @@
 /config/options.txt
 /config/*.sav
 /diagnostic_log.txt
+# Downloaded attachments and generated engine build inputs
+/gmail/
+/engine/data/
+/engine/build/

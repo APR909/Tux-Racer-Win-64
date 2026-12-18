@@ -1,0 +1,116 @@
+name: Windows source build (comparison)
+on:
+  push:
+    paths:
+      - 'engine/**'
+      - 'data/**'
+      - '.github/workflows/windows-source-build.yml'
+      - 'scripts/compare-windows.ps1'
+  pull_request:
+    paths:
+      - 'engine/**'
+      - 'data/**'
+      - '.github/workflows/windows-source-build.yml'
+      - 'scripts/compare-windows.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up MSYS2 UCRT64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-SDL2_mixer
+            mingw-w64-ucrt-x86_64-tcl
+            mingw-w64-ucrt-x86_64-binutils
+      - name: Prepare source and record environment
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cp -R data engine/data
+          cd engine
+          mkdir -p build/metadata
+          pacman -Q > build/metadata/msys2-packages.txt
+          gcc --version > build/metadata/compiler.txt
+          cmake --version > build/metadata/cmake.txt
+          git rev-parse HEAD > build/metadata/source-commit.txt
+      - name: Configure source
+        shell: msys2 {0}
+        run: |
+          cd engine
+          set -o pipefail
+          cmake --preset windows-msys2 -DTUXRACER_MODS=OFF -DTUXRACER_BUILD_TESTS=ON -DCMAKE_C_FLAGS=-Wno-error=incompatible-pointer-types 2>&1 | tee build/configure.log || { echo "::error::Configure failed: $(tail -c 2000 build/configure.log | tr '\n' ' ')"; exit 1; }
+      - name: Compile source
+        shell: msys2 {0}
+        run: |
+          cd engine
+          set -o pipefail
+          cmake --build --preset windows-msys2 2>&1 | tee build/compile.log || { echo "::error::Compile failed: $(grep -iE "fatal error:|error:|undefined reference|ninja:|FAILED:" build/compile.log | tail -n 12 | tr '\n' ' ')"; exit 1; }
+      - name: Test race scoring and save round-trip
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cd engine/build/windows-msys2
+          gcc -std=c99 -Wall -Wextra ../../tests/race_music_test.c -o race_music_test.exe
+          ./race_music_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/menu_background_test.c -lm -o menu_background_test.exe
+          ./menu_background_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/course_remaster_test.c -o course_remaster_test.exe
+          ./course_remaster_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/sphere_preload_test.c -o sphere_preload_test.exe
+          ./sphere_preload_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/options_logic_test.c -o options_logic_test.exe
+          ./options_logic_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/visual_tuning_test.c -o visual_tuning_test.exe
+          ./visual_tuning_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/race_layout_test.c -o race_layout_test.exe
+          ./race_layout_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/bunny_effects_test.c -lm -o bunny_effects_test.exe
+          ./bunny_effects_test.exe
+          ./menu_background_state_test.exe
+          ./race_score_test.exe
+          mkdir -p tournament-test/config
+          (cd tournament-test && ../tournament_progress_test.exe > progress.log 2>&1) || { rc=$?; echo "::error::Tournament test exit $rc: $(cat tournament-test/progress.log | tr '\r\n' ' ')"; exit "$rc"; }
+          cat tournament-test/progress.log
+          ./bunny_runtime_test.exe > bunny-runtime.log 2>&1 || { echo "::error::Bunny runtime: $(grep MARK bunny-runtime.log | tail -n 1 | tr -d '\r\n')"; exit 1; }
+          cat bunny-runtime.log
+          mkdir -p options-test/config
+          (cd options-test && ../options_config_test.exe write && ../options_config_test.exe read)
+          mkdir -p save-test/config
+          cd save-test
+          ../save_roundtrip_test.exe write
+          ../save_roundtrip_test.exe read
+      - name: Stage comparison package and inspect imports
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cd engine
+          bash scripts/stage-windows.sh build/windows-msys2/tuxracer.exe data "$MINGW_PREFIX/bin" build/windows-msys2/package "$MINGW_PREFIX/bin/objdump.exe"
+          "$MINGW_PREFIX/bin/objdump.exe" -p ../tuxracer.exe | grep -i 'DLL Name:' > build/metadata/original-imports.txt
+          "$MINGW_PREFIX/bin/objdump.exe" -p build/windows-msys2/tuxracer.exe | grep -i 'DLL Name:' > build/metadata/rebuilt-imports.txt
+      - name: Compare executable metadata
+        shell: pwsh
+        run: ./scripts/compare-windows.ps1 -Original ./tuxracer.exe -Candidate ./engine/build/windows-msys2/tuxracer.exe -Output ./engine/build/metadata/comparison.txt
+      - name: Upload comparison build and evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-source-comparison
+          path: |
+            engine/build/windows-msys2/package/
+            engine/build/metadata/
+          if-no-files-found: error

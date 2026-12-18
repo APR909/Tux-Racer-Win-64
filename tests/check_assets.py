@@ -1,0 +1,86 @@
+"""Check statically referenced packaged assets; dynamic Tcl paths need runtime testing."""
+from pathlib import Path
+import re
+import struct
+
+root = Path(__file__).resolve().parents[1]
+data = root / "data"
+errors = []
+
+# The startup script loads these paths relative to data/.
+init = (data / "tuxracer_init.tcl").read_text()
+startup_assets = re.findall(
+    r"(?:^|\[)\s*(tux_load_(?:music|sound|texture))\s+\S+\s+([^\s\]}]+)",
+    init,
+    re.MULTILINE,
+)
+if not startup_assets:
+    errors.append("No startup asset references found")
+for command, path in startup_assets:
+    if not (data / path).is_file():
+        errors.append(f"{command}: missing {path}")
+
+# Course elevation, terrain and tree maps are loaded relative to each course.
+courses = list((data / "courses").rglob("course.tcl"))
+if not courses:
+    errors.append("No course scripts found")
+for course in courses:
+    for command, filename in re.findall(
+        r"^\s*(tux_elev|tux_terrain)\s+([^\s;]+)",
+        course.read_text(),
+        re.MULTILINE,
+    ):
+        if not (course.parent / filename).is_file():
+            errors.append(f"{course.relative_to(root)}: {command} missing {filename}")
+    if not (course.parent / "trees.rgb").is_file():
+        errors.append(f"{course.relative_to(root)}: missing trees.rgb")
+
+# The optional Bunny Hill profile uses uncompressed 8-bit, three-channel SGI
+# images supported by the engine's image loader. Check headers and payloads.
+for name in ("snow", "ice", "sky_front", "sky_back", "sky_left", "sky_right", "sky_top", "sky_bottom"):
+    path = data / "courses" / "bunny_hill" / "remaster" / (name + ".rgb")
+    if not path.is_file():
+        errors.append(f"Bunny Hill visual profile missing {path.name}")
+        continue
+    raw = path.read_bytes()
+    expected = (474, 0, 1, 3, 512, 512, 3)
+    if len(raw) != 512 + 512 * 512 * 3 or struct.unpack(">HBBHHHH", raw[:12]) != expected:
+        errors.append(f"Invalid Bunny Hill SGI texture: {path}")
+
+# Keep the explicit shared-profile allowlist in sync with bundled maps and
+# verify relative asset paths for both base and contributed course directories.
+header = (root / "engine/src/course_remaster.h").read_text()
+allowed = set(re.findall(r'"((?:contrib/)?[a-z_]+)"', header)) - {'bunny_hill'}
+expected = {str(c.parent.relative_to(data / "courses")).replace("\\", "/")
+            for c in courses if c.parent.name != "bunny_hill"}
+if allowed != expected:
+    errors.append(f"Remaster course allowlist differs from bundled courses: {allowed ^ expected}")
+for name in expected:
+    course_dir = data / "courses" / name
+    shared = course_dir / ("../../bunny_hill" if name.startswith("contrib/") else "../bunny_hill")
+    if not (shared / "remaster/visuals.tcl").is_file():
+        errors.append(f"Cannot resolve shared visual profile from {name}")
+
+if errors:
+    raise SystemExit("\n".join(errors))
+# The evergreen sprite must be a valid RGBA image with both opaque and
+# transparent pixels so alpha-tested vegetation works with the legacy loader.
+path = data / "courses" / "bunny_hill" / "remaster" / "tree_fir.rgb"
+if not path.is_file():
+    raise SystemExit("Missing remastered evergreen sprite")
+raw = path.read_bytes()
+if len(raw) != 512 + 512 * 512 * 4 or struct.unpack(">HBBHHHH", raw[:12]) != (474, 0, 1, 3, 512, 512, 4):
+    raise SystemExit("Invalid remastered evergreen SGI texture")
+alpha = raw[512 + 3 * 512 * 512:]
+if 0 not in alpha or 255 not in alpha:
+    raise SystemExit("Evergreen sprite is missing transparent or opaque pixels")
+
+# Verify generated terrain textures repeat at their opposing boundaries.
+for name in ("snow", "ice"):
+    raw = (data / "courses" / "bunny_hill" / "remaster" / (name + ".rgb")).read_bytes()[512:]
+    size = 512
+    for plane in range(3):
+        layer = raw[plane * size * size:(plane + 1) * size * size]
+        if layer[:size] != layer[-size:] or any(layer[y*size] != layer[y*size+size-1] for y in range(size)):
+            raise SystemExit(f"Bunny Hill texture edges do not tile: {name}")
+print("Static startup and course asset checks passed (dynamic paths not checked).")

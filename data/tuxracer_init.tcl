@@ -45,6 +45,13 @@ if { [tux_load_music racing music/race1-jt.it] } {
     tux_bind_music paused racing -1
 }
 
+# Alternative original race music; the engine selects a track once per attempt.
+if { [tux_load_music racing_alt music/race2-jt.it] } {
+    tux_bind_music intro_alt racing_alt -1
+    tux_bind_music racing_alt racing_alt -1
+    tux_bind_music paused_alt racing_alt -1
+}
+
 # Game Over screen
 if { [tux_load_music game_over music/wonrace1-jt.it] } {
     tux_bind_music game_over game_over 1
@@ -126,6 +133,10 @@ tux_load_font -name trebuchet_white -file fonts/trebuchet.tfm \
               -texture trebuchet_white
 tux_bind_font -binding button_label -font trebuchet_white -size 30
 tux_bind_font -binding button_label_hilit -font trebuchet_white -size 30 \
+              -colour { 1.00 0.89 0.01 1.0 }
+# Compact, matching normal/highlight fonts for the two-column options screen.
+tux_bind_font -binding options_label -font trebuchet_white -size 18
+tux_bind_font -binding options_label_hilit -font trebuchet_white -size 18 \
               -colour { 1.00 0.89 0.01 1.0 }
 tux_bind_font -binding button_label_disabled -font trebuchet_white -size 30 \
               -colour { 1.0 1.0 1.0 0.5 }

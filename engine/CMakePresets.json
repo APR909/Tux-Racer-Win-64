@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 24, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "windows-msys2",
+      "displayName": "Windows native (MSYS2 UCRT64/MinGW-w64)",
+      "description": "Build natively on Windows from an MSYS2 UCRT64 shell. Requires: pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,SDL2,SDL2_mixer,tcl}",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/windows-msys2",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_PREFIX_PATH": "$env{MINGW_PREFIX}",
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_CXX_COMPILER": "g++",
+        "TCL_INCLUDE_PATH_HINTS": "$env{MINGW_PREFIX}/include",
+        "TCL_LIBRARY_HINTS": "$env{MINGW_PREFIX}/lib",
+        "TUXRACER_WINDOWS_CONSOLE": "OFF"
+      },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "linux-native",
+      "displayName": "Linux native (gcc)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/linux",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "windows-cross",
+      "displayName": "Windows cross-build from Linux (llvm-mingw)",
+      "description": "See docs/BUILDING-WINDOWS.md; needs TUXRACER_MINGW_TOOLCHAIN and TUXRACER_MINGW_DEPS in the environment.",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/windows-cross",
+      "toolchainFile": "${sourceDir}/cmake/toolchain-mingw64.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "windows-msys2", "configurePreset": "windows-msys2" },
+    { "name": "linux-native", "configurePreset": "linux-native" },
+    { "name": "windows-cross", "configurePreset": "windows-cross" }
+  ]
+}
