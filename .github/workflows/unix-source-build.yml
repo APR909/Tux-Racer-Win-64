@@ -19,7 +19,7 @@ jobs:
           - os: macos-15-intel
             platform: macos
             label: macOS-Intel
-          - os: macos-14
+          - os: macos-15
             platform: macos
             label: macOS-Apple-Silicon
     runs-on: ${{ matrix.os }}
