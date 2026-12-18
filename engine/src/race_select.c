@@ -774,6 +774,25 @@ static void set_widget_positions_and_draw_decorations()
         }
     }
 
+    /* The weather icon cycles five states; spell it out for clarity. */
+    if (conditions_ssbtn) {
+        static const char *const labels[] = {"Sunny", "Cloudy", "Night", "Rain", "Storm"};
+        int condition = ssbutton_get_state(conditions_ssbtn);
+        font_t *weather_font;
+        if (condition >= 0 && condition < RACE_CONDITIONS_NUM_CONDITIONS &&
+            get_font_binding("race_requirements", &weather_font)) {
+            char text[64];
+            int width, ascent, descent;
+            snprintf(text, sizeof(text), "Weather: %s (C)", labels[condition]);
+            get_font_metrics(weather_font, text, &width, &ascent, &descent);
+            bind_font_texture(weather_font);
+            glPushMatrix();
+            glTranslatef((w-width)/2.0, 16, 0);
+            draw_string(weather_font, text);
+            glPopMatrix();
+        }
+    }
+
     /* Draw preview */
     if ( g_game.practicing ) {
 	list_elem_t elem;
@@ -1057,7 +1076,7 @@ static void race_select_init(void)
 	/* conditions */
 	conditions_ssbtn = ssbutton_create( dummy_pos,
 					    32, 32,
-					    3 );
+					    RACE_CONDITIONS_NUM_CONDITIONS );
 	ssbutton_set_state_image( conditions_ssbtn, 
 				  0, 
 				  "conditions_button",
@@ -1078,6 +1097,22 @@ static void race_select_init(void)
 				  make_point2d( 32.0/64.0, 32.0/64.0 ),
 				  make_point2d( 64.0/64.0, 64.0/64.0 ),
 				  white );
+
+        {
+            GLuint extra_tex;
+            if (get_texture_binding("weather_extra", &extra_tex)) {
+                ssbutton_set_state_image(conditions_ssbtn, RACE_CONDITIONS_RAIN,
+                    "weather_extra", make_point2d(0,0), make_point2d(.5,1), white);
+                ssbutton_set_state_image(conditions_ssbtn, RACE_CONDITIONS_STORM,
+                    "weather_extra", make_point2d(.5,0), make_point2d(1,1), white);
+            } else {
+                /* Keep the selector usable if optional icons are missing. */
+                ssbutton_set_state_image(conditions_ssbtn, RACE_CONDITIONS_RAIN,
+                    "conditions_button", make_point2d(.5,0), make_point2d(1,.5), white);
+                ssbutton_set_state_image(conditions_ssbtn, RACE_CONDITIONS_STORM,
+                    "conditions_button", make_point2d(.5,0), make_point2d(1,.5), white);
+            }
+        }
 
 	ssbutton_set_state( conditions_ssbtn, (int)g_game.race.conditions );
 	ssbutton_set_visible( conditions_ssbtn, True );
@@ -1275,7 +1310,7 @@ void toggle_mirror( void )
 void toggle_wind( void )
 {
     if ( wind_ssbtn ) {
-	ssbutton_simulate_mouse_click( conditions_ssbtn );
+	ssbutton_simulate_mouse_click( wind_ssbtn );
     }
 }
 

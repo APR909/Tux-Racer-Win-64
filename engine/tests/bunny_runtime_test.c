@@ -22,7 +22,8 @@ static int load_image_cb(ClientData unused, Tcl_Interp *ip, int argc, const char
     else if (argc == 4) path = argv[2];
     else { Tcl_SetResult(ip, "unexpected image command arguments", TCL_STATIC); return TCL_ERROR; }
     image = ImageLoad((char *)path);
-    if (!image || image->sizeX != 512 || image->sizeY != 512 ||
+    if (!image || !((image->sizeX == 512 && image->sizeY == 512) ||
+                    (image->sizeX == 1024 && image->sizeY == 1024)) ||
         (image->sizeZ != 3 && image->sizeZ != 4)) {
         Tcl_AppendResult(ip, "Cannot decode pilot image: ", path, NULL);
         if (image) { free(image->data); free(image); }
@@ -42,7 +43,7 @@ static int bind_cb(ClientData unused, Tcl_Interp *ip, int argc, const char **arg
 int main(int argc, char **argv)
 {
     Tcl_Interp *ip;
-    const char *weather[] = {"sunny", "cloudy", "night"};
+    const char *weather[] = {"sunny", "cloudy", "night", "rain", "storm"};
     int i;
     (void)argc;
     Tcl_FindExecutable(argv[0]);
@@ -85,14 +86,14 @@ int main(int argc, char **argv)
     if (Tcl_Eval(ip, "cd data/courses/bunny_hill; proc tux_get_race_conditions {} {return $::weather}") != TCL_OK) {
         fprintf(stderr, "Setup failed: %s\n", Tcl_GetStringResult(ip)); return 1;
     }
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 5; i++) {
         image_count = 0;
         Tcl_SetVar(ip, "weather", weather[i], TCL_GLOBAL_ONLY);
         if (Tcl_EvalFile(ip, "remaster/visuals.tcl") != TCL_OK) {
             fprintf(stderr, "%s profile failed: %s\n", weather[i], Tcl_GetStringResult(ip));
             return 1;
         }
-        if (image_count != (i == 0 ? 9 : 3)) {
+        if (image_count != ((i == 0 || i >= 3) ? 9 : 3)) {
             fprintf(stderr, "%s profile decoded %d images\n", weather[i], image_count);
             return 1;
         }

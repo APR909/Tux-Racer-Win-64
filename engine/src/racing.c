@@ -420,8 +420,11 @@ void racing_loop( scalar_t time_step )
     draw_tux();
     draw_tux_shadow();
 
-    if (remaster_course_enabled(g_game.race.course, getparam_bunny_hill_remaster(),
-                                getparam_other_courses_remaster()) && getparam_bunny_snowfall()) {
+    if (g_game.race.conditions == RACE_CONDITIONS_RAIN ||
+        g_game.race.conditions == RACE_CONDITIONS_STORM) {
+        draw_rainfall(plyr, g_game.time, g_game.race.conditions == RACE_CONDITIONS_STORM);
+    } else if (remaster_course_enabled(g_game.race.course, getparam_bunny_hill_remaster(),
+                                       getparam_other_courses_remaster()) && getparam_bunny_snowfall()) {
         draw_bunny_snowfall(plyr, g_game.time);
     }
 

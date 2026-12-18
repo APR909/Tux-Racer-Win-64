@@ -238,7 +238,7 @@ if {[file isfile remaster/arena_logo.rgb]} {
 }
 
 # Optional visual-only sprites; missing files leave the original visuals intact.
-foreach {name path} {herring_open remaster/herring_open.rgb cloud_puff remaster/cloud_puff.rgb} {
+foreach {name path} {herring_open remaster/herring_open.rgb cloud_puff remaster/cloud_puff.rgb weather_extra remaster/weather_icons.rgb} {
     if {[file isfile $path] && ![catch {tux_load_texture $name $path 0}]} {
         tux_bind_texture $name $name
     }

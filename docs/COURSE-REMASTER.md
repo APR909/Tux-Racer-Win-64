@@ -56,3 +56,35 @@ try multiple courses and weather, toggle **Race snow** and **Models**, collect
 fish immediately before/at/after the requirement, retry a race, mute sounds,
 and check practice. Check FPS and readability during snowfall. No real OpenGL
 or physical audio device is exercised in CI.
+
+## HD sky, rain and storm
+
+The race setup weather button cycles **Sunny, Cloudy, Night, Rain and Storm**;
+its current value is written below the race buttons. In Practice (all bundled
+maps), and when replaying a completed cup, click the weather icon or press C.
+Cup races in progress retain their prescribed weather and locked controls.
+Wind and mirror remain independent settings. W now toggles wind instead of
+accidentally changing weather.
+
+The remaster has 1024x1024 sunny and overcast cube faces, generated from the
+existing 1774x887 mountain panorama by `scripts/build-hd-weather-sky.py`
+(Pillow and NumPy). This is a higher-resolution resampling of the same source,
+not newly painted HD detail. Bundled maps share this panorama; they do not each
+have a unique background. The existing remaster toggles control whether those
+sky/lighting changes are used. Sunny falls back to the old 512px remaster sky
+if the HD set is incomplete; wet weather keeps the original cloudy sky if its
+HD set is incomplete. Cloudy and Night use their original skies.
+
+Rain and Storm both render moving streaks; Storm is darker and denser. The
+remaster profile gives them cooler lighting and fog, while disabling remaster
+uses the original cloudy lighting. They are visual-only: friction, collisions,
+requirements, time and course layout are unchanged. They do not add thunder,
+flashes or rain audio. Rain is independent of the **Race snow** toggle, and
+snow particles are suppressed in rainy weather. Effects are bounded and do not
+consume gameplay RNG, but HD textures and rain may affect performance.
+
+Automated tests cover weather parsing, sky assets, Tcl bindings/fallback and
+rain position limits, not actual OpenGL. On Windows, test all five states on
+practice maps, both remaster toggles, switching weather and courses, 3D menu,
+paused/intro, mirrored races, and completed/incomplete cups. Check visibility,
+framerate and sky seams; test loading with one optional HD face removed as well.

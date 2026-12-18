@@ -45,7 +45,9 @@ static char *race_condition_names[RACE_CONDITIONS_NUM_CONDITIONS] =
 {
     "sunny",
     "cloudy",
-    "night"
+    "night",
+    "rain",
+    "storm"
 };
 
 

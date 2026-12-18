@@ -86,7 +86,7 @@ source tux_walk.tcl
 set conditions [tux_get_race_conditions]
 if { $conditions == "sunny" } {
     source sunny_light.tcl
-} elseif { $conditions == "cloudy" } {
+} elseif { $conditions == "cloudy" || $conditions == "rain" || $conditions == "storm" } {
     source foggy_light.tcl
 } elseif { $conditions == "night" } {
     source night_light.tcl

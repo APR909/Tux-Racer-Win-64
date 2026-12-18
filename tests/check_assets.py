@@ -108,6 +108,26 @@ else:
     elif 0 not in raw_logo[512 + 3 * 1024 * 512:] or 255 not in raw_logo[512 + 3 * 1024 * 512:]:
         errors.append("HD menu title alpha channel lacks transparent or opaque pixels")
 
+# Bundled HD sunny and overcast skies; all six faces must be present and 1024px.
+for prefix in ("sky_hd", "sky_storm"):
+    for face in ("front", "back", "left", "right", "top", "bottom"):
+        path = data / "courses/bunny_hill/remaster" / f"{prefix}_{face}.rgb"
+        if not path.is_file():
+            errors.append(f"Missing HD sky face {path}")
+            continue
+        with path.open("rb") as f:
+            header = f.read(12)
+        if path.stat().st_size != 512 + 1024*1024*3 or struct.unpack(">HBBHHHH", header) != (474, 0, 1, 3, 1024, 1024, 3):
+            errors.append(f"Invalid HD sky face {path}")
+icon = data / "remaster/weather_icons.rgb"
+if not icon.is_file():
+    errors.append("Missing weather selector icons")
+else:
+    with icon.open("rb") as f:
+        header = f.read(12)
+    if icon.stat().st_size != 512+64*32*4 or struct.unpack(">HBBHHHH", header) != (474, 0, 1, 3, 64, 32, 4):
+        errors.append("Invalid weather selector icons")
+
 # The optional Bunny Hill profile uses uncompressed 8-bit, three-channel SGI
 # images supported by the engine's image loader. Check headers and payloads.
 for name in ("snow", "ice", "sky_front", "sky_back", "sky_left", "sky_right", "sky_top", "sky_bottom"):
