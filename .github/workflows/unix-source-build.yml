@@ -46,7 +46,7 @@ jobs:
         run: |
           python3 tests/check_assets.py > checks.log 2>&1 || { echo "::error::Asset checks: $(tail -n 8 checks.log | tr '\r\n' ' ')"; exit 1; }
           python3 tests/stage_unix_test.py > checks.log 2>&1 || { echo "::error::Stage checks: $(tail -n 8 checks.log | tr '\r\n' ' ')"; exit 1; }
-          (cd engine/build/native && ./bunny_runtime_test) > checks.log 2>&1 || { echo "::error::Native decoder: $(tail -n 8 checks.log | tr '\r\n' ' ')"; exit 1; }
+          python3 tests/run_bunny_ci.py
           cc -std=c99 -Wall -Wextra engine/tests/remaster_visual_test.c -lm -o /tmp/remaster_visual_test
           /tmp/remaster_visual_test
       - name: Smoke test Linux startup under Xvfb
