@@ -27,6 +27,6 @@ with tempfile.TemporaryDirectory(prefix='tux racer ') as tmp:
         output = base / (platform + '.txt')
         env = dict(os.environ, TEST_OUTPUT=str(output))
         subprocess.run([str(launcher), 'argument with spaces'], cwd='/', env=env, check=True)
-        assert output.read_text().splitlines() == [str(expected), 'argument with spaces']
+        assert output.read_text().splitlines() == [str(expected.resolve()), 'argument with spaces']
         assert subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0
 print('Linux and macOS staging and launcher checks passed')
