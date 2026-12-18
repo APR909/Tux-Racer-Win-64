@@ -66,6 +66,17 @@ if { [load_music_with_tracker_fallback racing_alt race2-jt] } {
     tux_bind_music paused_alt racing_alt -1
 }
 
+# Three original electronic loops, independent of the Joseph Toscano tracks.
+foreach n {1 2 3} {
+    set name racing_remix$n
+    set path music/race-remix-$n.wav
+    if {[file isfile $path] && ![catch {tux_load_music $name $path} loaded] && $loaded} {
+        tux_bind_music intro_remix$n $name -1
+        tux_bind_music racing_remix$n $name -1
+        tux_bind_music paused_remix$n $name -1
+    }
+}
+
 # Game Over screen
 if { [load_music_with_tracker_fallback game_over wonrace1-jt] } {
     tux_bind_music game_over game_over 1
