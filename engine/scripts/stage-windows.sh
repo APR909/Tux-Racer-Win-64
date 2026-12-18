@@ -2,18 +2,19 @@
 # stage-windows.sh - turn a built TuxRacerWin.exe into a portable Windows folder:
 # the executable, data/ and the full transitive DLL closure.
 #
-# Usage: stage-windows.sh <TuxRacerWin.exe> <data-dir> <deps-bin-dir> <out-dir> <objdump>
+# Usage: stage-windows.sh <TuxRacerWin.exe> <data-dir> <deps-bin-dir> <out-dir> <objdump> <launcher.exe>
 #
 # <deps-bin-dir>   where the runtime DLLs live (MSYS2: $MINGW_PREFIX/bin,
 #                  cross-build: the deps prefix's bin/)
 # <objdump>        a mingw objdump, used to read DLL imports
 set -euo pipefail
 
-EXE="${1:?usage: stage-windows.sh <exe> <data-dir> <deps-bin-dir> <out-dir> <objdump>}"
+EXE="${1:?usage: stage-windows.sh <exe> <data-dir> <deps-bin-dir> <out-dir> <objdump> <launcher.exe>}"
 DATA_DIR="${2:?missing data dir}"
 DEPS_BIN="${3:?missing deps bin dir}"
 OUT_DIR="${4:?missing output dir}"
 OBJDUMP="${5:?missing objdump}"
+LAUNCHER="${6:?missing launcher executable}"
 
 # Never recursively remove a caller-supplied path. This also prevents including
 # stale DLLs or personal state in a package assembled by an earlier build.
@@ -21,12 +22,13 @@ if [ -e "$OUT_DIR" ] || [ -L "$OUT_DIR" ]; then
     echo "error: output already exists: $OUT_DIR (choose a fresh directory)" >&2
     exit 1
 fi
-[ -f "$EXE" ] && [ -d "$DATA_DIR" ] && [ -d "$DEPS_BIN" ] || {
+[ -f "$EXE" ] && [ -f "$LAUNCHER" ] && [ -d "$DATA_DIR" ] && [ -d "$DEPS_BIN" ] || {
     echo "error: missing executable, data directory, or dependency directory" >&2; exit 1;
 }
 echo ">> staging into $OUT_DIR"
-mkdir -p "$OUT_DIR"
-cp "$EXE" "$OUT_DIR/"
+mkdir -p "$OUT_DIR/runtime"
+cp "$LAUNCHER" "$OUT_DIR/TuxRacerWin.exe"
+cp "$EXE" "$OUT_DIR/runtime/TuxRacerWin.exe"
 cp -r "$DATA_DIR" "$OUT_DIR/data"
 
 # Windows 10+ system imports need not be bundled. Everything else must be
@@ -40,7 +42,7 @@ is_windows_system_dll() {
 }
 
 copied=0
-queue=("$OUT_DIR/$(basename "$EXE")")
+queue=("$OUT_DIR/TuxRacerWin.exe" "$OUT_DIR/runtime/TuxRacerWin.exe")
 declare -A seen=()
 while [ ${#queue[@]} -gt 0 ]; do
     item="${queue[0]}"
@@ -55,6 +57,11 @@ while [ ${#queue[@]} -gt 0 ]; do
         lc="$(printf '%s' "$dll" | tr '[:upper:]' '[:lower:]')"
         [ -n "${seen[$lc]:-}" ] && continue
         seen[$lc]=1
+        if [ "$item" = "$OUT_DIR/TuxRacerWin.exe" ]; then
+            if is_windows_system_dll "$lc"; then continue; fi
+            echo "error: launcher requires a non-system DLL: $dll" >&2
+            exit 1
+        fi
         src="$DEPS_BIN/$dll"
         if [ ! -f "$src" ]; then
             # PE imports are case-insensitive even on a cross-build host.
@@ -65,9 +72,9 @@ while [ ${#queue[@]} -gt 0 ]; do
             echo "error: missing non-system import $dll required by $item" >&2
             exit 1
         fi
-        cp "$src" "$OUT_DIR/$dll"
+        cp "$src" "$OUT_DIR/runtime/$dll"
         copied=$((copied + 1))
-        queue+=("$OUT_DIR/$dll")
+        queue+=("$OUT_DIR/runtime/$dll")
     done <<< "$dlls"
 done
 
@@ -79,8 +86,10 @@ Tux Racer Win (based on tuxracer-modern) - 64-bit Windows build
 
 Run TuxRacerWin.exe to play.
 
-The game is portable: keep the executable, data and bundled DLLs together.
-Windows system components are required, and options are saved to .\config\options.txt next to the executable.
+The launcher is in this folder. The game executable and its DLLs are in
+runtime/; keep this folder and data/ next to the launcher. Options and
+player saves are stored in config/ next to the launcher. Windows system
+components are still required.
 Copy the whole folder anywhere you like.
 
 Requires 64-bit Windows 10 or later with a working OpenGL driver.

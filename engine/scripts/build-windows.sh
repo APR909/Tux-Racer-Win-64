@@ -34,4 +34,5 @@ cmake --build "$BUILD_DIR" -j"$(nproc)"
     "$ROOT/data" \
     "$TUXRACER_MINGW_DEPS/bin" \
     "$STAGE_DIR" \
-    "$TUXRACER_MINGW_TOOLCHAIN/bin/${TRIPLET}-objdump"
+    "$TUXRACER_MINGW_TOOLCHAIN/bin/${TRIPLET}-objdump" \
+    "$BUILD_DIR/launcher/TuxRacerWin.exe"

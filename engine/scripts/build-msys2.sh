@@ -60,7 +60,8 @@ OBJDUMP="$MINGW_PREFIX/bin/objdump.exe"
     "$ROOT/data" \
     "$MINGW_PREFIX/bin" \
     "$STAGE_DIR" \
-    "$OBJDUMP"
+    "$OBJDUMP" \
+    "$BUILD_DIR/launcher/TuxRacerWin.exe"
 
 echo
 echo ">> run it with:  $STAGE_DIR/TuxRacerWin.exe"

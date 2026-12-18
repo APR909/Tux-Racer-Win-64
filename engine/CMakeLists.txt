@@ -59,6 +59,10 @@ if(WIN32)
     enable_language(RC)
     target_sources(tuxracer PRIVATE cmake/tuxracer-win.rc)
     set_target_properties(tuxracer PROPERTIES OUTPUT_NAME TuxRacerWin)
+    # Root launcher starts the real game beside the bundled runtime DLLs.
+    add_executable(tuxracer_launcher WIN32 windows/launcher.c cmake/tuxracer-win.rc)
+    set_target_properties(tuxracer_launcher PROPERTIES OUTPUT_NAME TuxRacerWin
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/launcher")
 endif()
 
 if(APPLE)

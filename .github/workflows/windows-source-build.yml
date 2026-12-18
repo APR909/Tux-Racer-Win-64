@@ -63,6 +63,21 @@ jobs:
           cd engine
           set -o pipefail
           cmake --build --preset windows-msys2 2>&1 | tee build/compile.log || { echo "::error::Compile failed: $(grep -iE "fatal error:|error:|undefined reference|ninja:|FAILED:" build/compile.log | tail -n 12 | tr '\n' ' ')"; exit 1; }
+      - name: Build Windows launcher probe
+        shell: msys2 {0}
+        run: gcc -std=c99 -Wall -Wextra -municode engine/tests/windows_launcher_probe.c -o engine/build/windows-msys2/launcher-probe.exe
+      - name: Check launcher paths and arguments
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'Tux Racer prueba ñ'
+          New-Item -ItemType Directory -Path (Join-Path $root 'runtime') -Force | Out-Null
+          Copy-Item 'engine/build/windows-msys2/launcher/TuxRacerWin.exe' (Join-Path $root 'TuxRacerWin.exe')
+          Copy-Item 'engine/build/windows-msys2/launcher-probe.exe' (Join-Path $root 'runtime/TuxRacerWin.exe')
+          $p = Start-Process -FilePath (Join-Path $root 'TuxRacerWin.exe') -ArgumentList '"hello spaced"' -WorkingDirectory $env:RUNNER_TEMP -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path (Join-Path $root 'launcher-test.txt'))) {
+            throw "Launcher did not pass arguments or set the portable working directory (exit $($p.ExitCode))"
+          }
+          Remove-Item -LiteralPath $root -Recurse -Force
       - name: Test race scoring and save round-trip
         shell: msys2 {0}
         run: |
@@ -119,7 +134,7 @@ jobs:
         run: |
           set -euo pipefail
           cd engine
-          bash scripts/stage-windows.sh build/windows-msys2/TuxRacerWin.exe data "$MINGW_PREFIX/bin" build/windows-msys2/package "$MINGW_PREFIX/bin/objdump.exe" 2>&1 | tee build/staging.log || { echo "::error::Staging failed: $(tail -n 5 build/staging.log | tr '\r\n' ' ')"; exit 1; }
+          bash scripts/stage-windows.sh build/windows-msys2/TuxRacerWin.exe data "$MINGW_PREFIX/bin" build/windows-msys2/package "$MINGW_PREFIX/bin/objdump.exe" build/windows-msys2/launcher/TuxRacerWin.exe 2>&1 | tee build/staging.log || { echo "::error::Staging failed: $(tail -n 5 build/staging.log | tr '\r\n' ' ')"; exit 1; }
           "$MINGW_PREFIX/bin/objdump.exe" -p ../tuxracer.exe | grep -i 'DLL Name:' > build/metadata/original-imports.txt
           "$MINGW_PREFIX/bin/objdump.exe" -p build/windows-msys2/TuxRacerWin.exe | grep -i 'DLL Name:' > build/metadata/rebuilt-imports.txt
       - name: Check Windows product identity
@@ -132,6 +147,11 @@ jobs:
               $version.OriginalFilename -ne 'TuxRacerWin.exe') {
               throw "Incorrect Windows executable identity: $($version | Out-String)"
           }
+          $game = Resolve-Path 'engine/build/windows-msys2/package/runtime/TuxRacerWin.exe'
+          $gameVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($game)
+          if ($gameVersion.OriginalFilename -ne 'TuxRacerWin.exe') { throw 'Game executable identity changed' }
+          if (Get-ChildItem 'engine/build/windows-msys2/package' -Filter '*.dll' -File) { throw 'DLL found outside runtime directory' }
+          if (!(Get-ChildItem 'engine/build/windows-msys2/package/runtime' -Filter '*.dll' -File)) { throw 'Runtime DLLs missing' }
           if (Test-Path 'engine/build/windows-msys2/package/tuxracer.exe') {
               throw 'The staged package contains an ambiguous second executable'
           }
@@ -159,7 +179,7 @@ jobs:
               throw "ZIP content mismatch: $relative"
             }
           }
-          foreach ($required in @('TuxRacerWin.exe', 'COPYING', 'README.txt', 'data/tuxracer_init.tcl', 'data/music/start1-revamp.wav', 'data/courses/bunny_hill/course.tcl')) {
+          foreach ($required in @('TuxRacerWin.exe', 'runtime/TuxRacerWin.exe', 'COPYING', 'README.txt', 'data/tuxracer_init.tcl', 'data/music/start1-revamp.wav', 'data/courses/bunny_hill/course.tcl')) {
             if (!(Test-Path -LiteralPath (Join-Path $verify $required) -PathType Leaf)) { throw "ZIP missing $required" }
           }
           if (Get-ChildItem -LiteralPath $verify -Recurse -File -Filter '*.sav') { throw 'ZIP contains player saves' }

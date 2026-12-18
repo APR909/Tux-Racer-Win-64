@@ -173,7 +173,9 @@ nominal distances, not real graphical framing or device compatibility.
 The Windows source workflow builds the remaster from source and publishes
 `TuxRacerWin-Revamp-portable`, containing `TuxRacerWin-Revamp.zip` and its
 SHA-256 checksum. Extract the ZIP completely before running `TuxRacerWin.exe`;
-the game files are organized at its root. CI extracts it again and verifies
+the launcher and data are at its root, while the game executable and all
+bundled DLLs are together in `runtime/`. Run the root launcher, which starts
+the game with the correct working directory even when opened from elsewhere. CI extracts it again and verifies
 all staged files by SHA-256 and checks for missing key files and player saves.
 The separate `windows-source-comparison` artifact retains the build evidence.
 
