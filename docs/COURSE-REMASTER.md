@@ -35,9 +35,14 @@ Back up saves before using an experimental build.
 ## Snow, clouds and animated herring
 
 Remastered courses show 650 bounded, visual-only snow points while **Race
-snow** is enabled (previously 360). Sunny remastered courses also show a
-slowly drifting translucent cloud layer on the skybox; cloudy and night skies
-remain unchanged. The layer is optional when its texture cannot be loaded.
+snow** is enabled (previously 360). Remastered courses draw two procedural mountain rings over the panorama. The
+ridge shape is deterministic for each course, with lower wooded-looking
+ridges on forest courses and taller icy ridges on alpine courses. These are
+background geometry, not a reconstruction of the actual terrain. Their
+colours respond to the selected weather. Moving translucent clouds are tinted
+for sunny, cloudy, rain and storm conditions; night has no added cloud layer.
+Clouds are optional when their texture cannot be loaded. These are visual-only
+changes, and disabling the course remaster restores the original background.
 
 When **Models** is enabled, the original herring sprite rotates around its
 vertical axis and alternates with a second, open-mouth sprite. It remains a flat
@@ -75,7 +80,8 @@ not newly painted HD detail. The forest group (including Bunny Hill) uses 2048×
 `scripts/build-photo-sky.py` from the 8192×4096 tonemapped panorama **Snowy
 Hillside** by Andreas Mischok, [Poly Haven](https://polyhaven.com/a/snowy_hillside),
 [CC0](https://polyhaven.com/license). The source is `artwork/snowy_hillside.jpg`.
-It depicts a snowy hillside and village, not a mountain range. The glacier group
+It depicts a snowy hillside and village; the procedural ridges mask much of the
+photographic foreground, but are not a seamless match to the course terrain. The glacier group
 still uses 512px faces from an AI-generated 1774×887 panorama. Both backgrounds
 are shared between maps. Six 2048px RGB faces need approximately 96 MiB of GPU
 memory with mipmaps; hardware with a lower maximum texture size scales them down.

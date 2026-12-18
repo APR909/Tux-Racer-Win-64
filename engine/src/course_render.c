@@ -1,5 +1,6 @@
 #include "course_remaster.h"
 #include "fish_effects_logic.h"
+#include "course_background_logic.h"
 /* 
  * Tux Racer 
  * Copyright (C) 1999-2001 Jasmin F. Patry
@@ -307,6 +308,58 @@ void render_course()
     draw_track_marks();
 }
 
+/* Two camera-centred, procedural mountain rings hide the flat photographic
+ * foreground and provide a course-specific snowy horizon. They are background
+ * geometry only: no terrain, collision, RNG or depth-buffer changes. */
+static void draw_course_horizon(const char *course, int weather)
+{
+    const double pi = 3.14159265358979323846;
+    unsigned int seed = background_seed(course);
+    int forest = background_forest(course), layer, i;
+    float light = weather == RACE_CONDITIONS_NIGHT ? .37f :
+                  weather == RACE_CONDITIONS_STORM ? .58f :
+                  weather == RACE_CONDITIONS_RAIN ? .70f :
+                  weather == RACE_CONDITIONS_CLOUDY ? .78f : 1.0f;
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_COLOR_BUFFER_BIT | GL_TEXTURE_BIT);
+    glDisable(GL_TEXTURE_2D);
+    glDisable(GL_BLEND);
+    glDisable(GL_FOG);
+    for (layer = 0; layer < 2; ++layer) {
+        double radius = layer ? .87 : .91;
+        glBegin(GL_TRIANGLE_STRIP);
+        for (i = 0; i <= 96; ++i) {
+            double angle = 2.0 * pi * i / 96.0;
+            double x = radius * sin(angle), z = -radius * cos(angle);
+            double y = background_ridge_height(seed + (unsigned)layer * 131u, forest, layer, angle);
+            if (layer && forest) glColor3f(.36f * light, .46f * light, .48f * light);
+            else if (layer) glColor3f(.52f * light, .65f * light, .72f * light);
+            else glColor3f(.78f * light, .86f * light, .91f * light);
+            glVertex3d(x, y, z);
+            if (layer && forest) glColor3f(.22f * light, .32f * light, .34f * light);
+            else glColor3f(.48f * light, .60f * light, .67f * light);
+            glVertex3d(x, -1.0, z);
+        }
+        glEnd();
+    }
+    if (forest) {
+        /* Small evergreen silhouettes along the nearer forest ridge. */
+        glColor3f(.18f * light, .28f * light, .29f * light);
+        glBegin(GL_TRIANGLES);
+        for (i = 0; i < 64; ++i) {
+            double angle = 2.0 * pi * i / 64.0;
+            double x = .86 * sin(angle), z = -.86 * cos(angle);
+            double tx = cos(angle), tz = sin(angle);
+            double base = background_ridge_height(seed + 131u, 1, 1, angle) - .012;
+            double height = .035 + .012 * ((seed + (unsigned)i * 17u) % 3u);
+            glVertex3d(x - .014 * tx, base, z - .014 * tz);
+            glVertex3d(x + .014 * tx, base, z + .014 * tz);
+            glVertex3d(x, base + height, z);
+        }
+        glEnd();
+    }
+    glPopAttrib();
+}
+
 void draw_sky(point_t pos)
 {
   GLuint texture_id[6];
@@ -416,15 +469,15 @@ void draw_sky(point_t pos)
   glEnd();
 
 
-  /* Soft cloud sprites on the inner skybox, with a small bounded drift.
+  /* Weather-tinted cloud sprites on the inner skybox, with a bounded drift.
    * Drawn after the sky and before terrain; no depth or physics changes. */
-  if (g_game.race.conditions == RACE_CONDITIONS_SUNNY &&
+  if (g_game.race.conditions != RACE_CONDITIONS_NIGHT &&
       remaster_course_enabled(g_game.race.course, getparam_bunny_hill_remaster(),
                               getparam_other_courses_remaster())) {
       GLuint clouds;
       if (get_texture_binding("cloud_puff", &clouds)) {
           int i;
-          double drift = 0.08 * sin(g_game.secs_since_start * 0.025);
+          double drift = background_cloud_offset(g_game.secs_since_start, g_game.race.conditions);
           glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_COLOR_BUFFER_BIT | GL_TEXTURE_BIT);
           glDisable(GL_FOG);
           glEnable(GL_TEXTURE_2D);
@@ -432,7 +485,11 @@ void draw_sky(point_t pos)
           glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
           glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
           glBindTexture(GL_TEXTURE_2D, clouds);
-          glColor4f(1, 1, 1, 0.60f);
+          if (g_game.race.conditions == RACE_CONDITIONS_SUNNY)
+              glColor4f(1, 1, 1, 0.45f);
+          else if (g_game.race.conditions == RACE_CONDITIONS_STORM)
+              glColor4f(.45f, .49f, .55f, .60f);
+          else glColor4f(.72f, .76f, .80f, .48f);
           for (i = 0; i < 4; ++i) {
               glPushMatrix();
               glRotatef(i * 90.0f, 0, 1, 0);
@@ -447,6 +504,9 @@ void draw_sky(point_t pos)
           glPopAttrib();
       }
   }
+  if (remaster_course_enabled(g_game.race.course, getparam_bunny_hill_remaster(),
+                              getparam_other_courses_remaster()))
+      draw_course_horizon(g_game.race.course, g_game.race.conditions);
   glPopMatrix();
 
 }
