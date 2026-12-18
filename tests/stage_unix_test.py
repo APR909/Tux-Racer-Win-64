@@ -17,7 +17,8 @@ with tempfile.TemporaryDirectory(prefix='tux racer ') as tmp:
     for platform in ('linux', 'macos'):
         dest = base / (platform + ' package')
         cmd = ['bash', str(script), platform, str(game), str(data), str(dest)]
-        subprocess.run(cmd, check=True)
+        print('Staging', platform, flush=True)
+        subprocess.run(cmd, check=True, timeout=30)
         app = dest / 'Tux Racer Revamp.app/Contents'
         launcher = dest / 'Play-TuxRacer' if platform == 'linux' else app / 'MacOS/TuxRacer'
         expected = dest if platform == 'linux' else app / 'Resources'
@@ -26,7 +27,8 @@ with tempfile.TemporaryDirectory(prefix='tux racer ') as tmp:
             assert (app / 'Info.plist').is_file()
         output = base / (platform + '.txt')
         env = dict(os.environ, TEST_OUTPUT=str(output))
-        subprocess.run([str(launcher), 'argument with spaces'], cwd='/', env=env, check=True)
+        print('Launching', platform, flush=True)
+        subprocess.run([str(launcher), 'argument with spaces'], cwd='/', env=env, check=True, timeout=30)
         assert output.read_text().splitlines() == [str(expected.resolve()), 'argument with spaces']
-        assert subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0
+        assert subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30).returncode != 0
 print('Linux and macOS staging and launcher checks passed')

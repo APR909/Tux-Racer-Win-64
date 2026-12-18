@@ -50,7 +50,9 @@ jobs:
         run: python3 tests/check_assets.py
       - name: Test package launchers
         timeout-minutes: 3
-        run: python3 tests/stage_unix_test.py
+        run: |
+          python3 tests/stage_unix_test.py > stage-test.log 2>&1 || { cat stage-test.log; echo "::error::Stage test: $(tail -n 8 stage-test.log | tr '\r\n' ' ')"; exit 1; }
+          cat stage-test.log
       - name: Test native decoder
         timeout-minutes: 4
         run: python3 tests/run_bunny_ci.py
