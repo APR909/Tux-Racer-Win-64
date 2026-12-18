@@ -15,13 +15,14 @@ int main(int argc, char **argv)
         setparam_draw_particles(False);
         setparam_ui_snow(True);
         setparam_bunny_hill_remaster(True);
+        setparam_other_courses_remaster(False);
         setparam_realistic_models(False);
         setparam_music_volume(38);
         write_config_file();
     } else if (!strcmp(argv[1], "read")) {
         read_config_file();
         if (getparam_bunny_snowfall() || getparam_draw_particles() || !getparam_ui_snow() ||
-            !getparam_bunny_hill_remaster() || getparam_realistic_models() || getparam_music_volume() != 38) {
+            !getparam_bunny_hill_remaster() || getparam_other_courses_remaster() || getparam_realistic_models() || getparam_music_volume() != 38) {
             fprintf(stderr, "Option values were not restored\n");
             return 1;
         }

@@ -34,6 +34,7 @@
 #include "multiplayer.h"
 #include "audio_data.h"
 #include "track_marks.h"
+#include "course_remaster.h"
 
 #define MAX_TREES 8192
 #define MAX_TREE_TYPES 32
@@ -351,19 +352,30 @@ void load_course( char *course )
 		      buff, Tcl_GetStringResult( g_game.tcl_interp ) );
     } 
 
-    /* Optional visual-only pilot. The original course script and shared
-       resources remain unchanged; other courses never execute this script. */
-    if ( strcmp(course, "bunny_hill") == 0 && getparam_bunny_hill_remaster() ) {
-        FILE *visual_script = fopen("remaster/visuals.tcl", "rb");
+    /* Reuse the optional visual-only profile for bundled courses. Enter its
+       asset directory temporarily: contributed courses are one level deeper.
+       Original scripts, terrain maps and collision data are never changed. */
+    if (remaster_course_enabled(course, getparam_bunny_hill_remaster(),
+                                getparam_other_courses_remaster())) {
+        char course_cwd[BUFF_LEN];
+        FILE *visual_script;
+        int profile_dir_ok = 1;
+        if (getcwd(course_cwd, sizeof(course_cwd)) == NULL)
+            handle_system_error(1, "getcwd failed while loading visual profile");
+        if (strcmp(course, "bunny_hill") != 0 &&
+            chdir(strncmp(course, "contrib/", 8) == 0 ? "../../bunny_hill" : "../bunny_hill") != 0)
+            profile_dir_ok = 0;
+        visual_script = profile_dir_ok ? fopen("remaster/visuals.tcl", "rb") : NULL;
         if (visual_script != NULL) {
             fclose(visual_script);
-            if ( Tcl_EvalFile(g_game.tcl_interp, "remaster/visuals.tcl") == TCL_ERROR ) {
-                handle_error(1, "Error evaluating Bunny Hill visual profile: %s",
+            if (Tcl_EvalFile(g_game.tcl_interp, "remaster/visuals.tcl") == TCL_ERROR)
+                handle_error(1, "Error evaluating course visual profile: %s",
                              Tcl_GetStringResult(g_game.tcl_interp));
-            }
         } else {
-            print_warning(IMPORTANT_WARNING, "Bunny Hill visual profile missing; using original assets");
+            print_warning(IMPORTANT_WARNING, "Shared visual profile missing; using original assets");
         }
+        if (chdir(course_cwd) != 0)
+            handle_system_error(1, "Cannot restore course directory");
     }
 
     if ( chdir( cwd ) != 0 ) {

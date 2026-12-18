@@ -12,7 +12,7 @@ def size(name):
 font_size = size('options_label')
 assert size('options_label_hilit') == font_size
 source = (root / 'engine/src/game_type_select.c').read_text()
-assert source.count('250, 32, "options_label"') == 10
+assert source.count('250, 32, "options_label"') == 11
 assert 'button_set_hilit_font_binding(all[i], "options_label_hilit")' in source
 font = (root / 'data/fonts/trebuchet.tfm').read_bytes()
 assert font[:8] == b'\xfftfmxV4\x12'
@@ -24,8 +24,8 @@ for i in range(count):
 labels = ([f'{name}: {i}%' for name in ('Music', 'Sound') for i in range(101)] +
           [f'Display: {mode}*' for mode in ('Windowed', 'Fullscreen')] +
           [f'Window: {w} x {h}*' for w, h in ((640,480), (800,600), (1024,768), (1280,720), (1920,1080))] +
-          [f'{name}: {state}' + ('*' if name in ('Bunny remaster', 'Models') else '')
-           for name in ('Falling snow', 'Snow spray', 'Menu snow', 'Bunny remaster', 'Models') for state in ('On', 'Off')] + ['Back'])
+          [f'{name}: {state}' + ('*' if name in ('Bunny remaster', 'Other maps', 'Models') else '')
+           for name in ('Race snow', 'Snow spray', 'Menu snow', 'Bunny remaster', 'Other maps', 'Models') for state in ('On', 'Off')] + ['Back'])
 for label in labels:
     cursor = 0
     left = right = 0

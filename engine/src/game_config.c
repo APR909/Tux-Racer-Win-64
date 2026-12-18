@@ -400,6 +400,7 @@ struct params {
     struct param do_intro_animation;
     struct param subtle_lighting;
     struct param bunny_hill_remaster;
+    struct param other_courses_remaster;
     struct param bunny_snowfall;
     struct param realistic_models;
     struct param mipmap_type; /* 0 = GL_NEAREST,
@@ -501,12 +502,16 @@ void init_game_configuration()
         "# Use the experimental Bunny Hill textures and sunny lighting." );
 
     INIT_PARAM_BOOL(
+        other_courses_remaster, True,
+        "# Use shared remaster visuals on the other bundled courses." );
+
+    INIT_PARAM_BOOL(
         bunny_snowfall, True,
-        "# Show visual snowfall in the Bunny Hill remaster during races." );
+        "# Show visual snowfall in remastered courses during races." );
 
     INIT_PARAM_BOOL(
         realistic_models, True,
-        "# Use the experimental Tux model and Bunny Hill tree visuals." );
+        "# Use the experimental Tux model and remastered tree visuals." );
 
     INIT_PARAM_INT( 
 	mipmap_type, 5,
@@ -766,6 +771,7 @@ FN_PARAM_BOOL( capture_mouse )
 FN_PARAM_BOOL( do_intro_animation )
 FN_PARAM_BOOL( subtle_lighting )
 FN_PARAM_BOOL( bunny_hill_remaster )
+FN_PARAM_BOOL( other_courses_remaster )
 FN_PARAM_BOOL( bunny_snowfall )
 FN_PARAM_BOOL( realistic_models )
 FN_PARAM_INT( mipmap_type )

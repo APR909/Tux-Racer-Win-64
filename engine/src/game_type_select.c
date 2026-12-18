@@ -42,7 +42,7 @@ static button_t *options_btn = NULL;
 static button_t *music_btn = NULL, *sound_btn = NULL, *display_btn = NULL;
 static button_t *resolution_btn = NULL, *options_back_btn = NULL;
 static button_t *snowfall_btn = NULL, *particles_btn = NULL, *menu_snow_btn = NULL;
-static button_t *remaster_btn = NULL, *models_btn = NULL;
+static button_t *remaster_btn = NULL, *other_remaster_btn = NULL, *models_btn = NULL;
 static bool_t options_visible = False;
 static int requested_options_view = -1;
 static bool_t display_pending = False;
@@ -50,7 +50,7 @@ static bool_t pending_fullscreen;
 static int pending_width, pending_height;
 static char music_label[64], sound_label[64], display_label[64], resolution_label[64];
 static char snowfall_label[64], particles_label[64], menu_snow_label[64];
-static char remaster_label[64], models_label[64];
+static char remaster_label[64], other_remaster_label[64], models_label[64];
 
 /* Keep pending display settings separate from the active window's dimensions:
  * reshape() updates the active values every frame. They are saved at exit and
@@ -74,15 +74,17 @@ static void update_option_labels(void)
     button_set_label(sound_btn, sound_label);
     button_set_label(display_btn, display_label);
     button_set_label(resolution_btn, resolution_label);
-    snprintf(snowfall_label, sizeof(snowfall_label), "Falling snow: %s", getparam_bunny_snowfall() ? "On" : "Off");
+    snprintf(snowfall_label, sizeof(snowfall_label), "Race snow: %s", getparam_bunny_snowfall() ? "On" : "Off");
     snprintf(particles_label, sizeof(particles_label), "Snow spray: %s", getparam_draw_particles() ? "On" : "Off");
     snprintf(menu_snow_label, sizeof(menu_snow_label), "Menu snow: %s", getparam_ui_snow() ? "On" : "Off");
     snprintf(remaster_label, sizeof(remaster_label), "Bunny remaster: %s*", getparam_bunny_hill_remaster() ? "On" : "Off");
+    snprintf(other_remaster_label, sizeof(other_remaster_label), "Other maps: %s*", getparam_other_courses_remaster() ? "On" : "Off");
     snprintf(models_label, sizeof(models_label), "Models: %s*", getparam_realistic_models() ? "On" : "Off");
     button_set_label(snowfall_btn, snowfall_label);
     button_set_label(particles_btn, particles_label);
     button_set_label(menu_snow_btn, menu_snow_label);
     button_set_label(remaster_btn, remaster_label);
+    button_set_label(other_remaster_btn, other_remaster_label);
     button_set_label(models_btn, models_label);
 }
 
@@ -91,7 +93,7 @@ static void show_options(bool_t visible)
     button_t *main_buttons[] = {enter_event_btn, practice_btn, options_btn, credits_btn, quit_btn};
     button_t *option_buttons[] = {music_btn, sound_btn, display_btn, resolution_btn,
                                    snowfall_btn, particles_btn, menu_snow_btn,
-                                   remaster_btn, models_btn, options_back_btn};
+                                   remaster_btn, other_remaster_btn, models_btn, options_back_btn};
     unsigned int i;
     options_visible = visible;
     if (visible) {
@@ -165,6 +167,12 @@ static void remaster_click_cb(button_t *button, void *userdata)
 {
     (void)button; (void)userdata;
     setparam_bunny_hill_remaster(!getparam_bunny_hill_remaster());
+    update_option_labels();
+}
+static void other_remaster_click_cb(button_t *button, void *userdata)
+{
+    (void)button; (void)userdata;
+    setparam_other_courses_remaster(!getparam_other_courses_remaster());
     update_option_labels();
 }
 static void models_click_cb(button_t *button, void *userdata)
@@ -248,13 +256,13 @@ static void set_widget_positions()
 
     if (options_visible) {
         button_t *game[] = {music_btn, sound_btn, display_btn, resolution_btn};
-        button_t *effects[] = {snowfall_btn, particles_btn, menu_snow_btn, remaster_btn, models_btn};
+        button_t *effects[] = {snowfall_btn, particles_btn, menu_snow_btn, remaster_btn, other_remaster_btn, models_btn};
         int left_x = (w - 512) / 2;
         for (i = 0; i < 4; ++i)
             button_set_position(game[i], make_point2d(left_x, top_y - 32 - 37*i));
-        for (i = 0; i < 5; ++i)
+        for (i = 0; i < 6; ++i)
             button_set_position(effects[i], make_point2d(left_x + 262, top_y - 32 - 37*i));
-        button_set_position(options_back_btn, make_point2d((w - 250)/2.0, top_y - 32 - 37*5));
+        button_set_position(options_back_btn, make_point2d((w - 250)/2.0, top_y - 32 - 37*6));
         return;
     }
 
@@ -331,11 +339,12 @@ static void game_type_select_init(void)
     particles_btn = button_create(dummy_pos, 250, 32, "options_label", particles_label);
     menu_snow_btn = button_create(dummy_pos, 250, 32, "options_label", menu_snow_label);
     remaster_btn = button_create(dummy_pos, 250, 32, "options_label", remaster_label);
+    other_remaster_btn = button_create(dummy_pos, 250, 32, "options_label", other_remaster_label);
     models_btn = button_create(dummy_pos, 250, 32, "options_label", models_label);
     options_back_btn = button_create(dummy_pos, 250, 32, "options_label", "Back");
     {
         button_t *all[] = {music_btn, sound_btn, display_btn, resolution_btn,
-                           snowfall_btn, particles_btn, menu_snow_btn, remaster_btn, models_btn, options_back_btn};
+                           snowfall_btn, particles_btn, menu_snow_btn, remaster_btn, other_remaster_btn, models_btn, options_back_btn};
         unsigned int i;
         for (i = 0; i < sizeof(all)/sizeof(all[0]); ++i)
             button_set_hilit_font_binding(all[i], "options_label_hilit");
@@ -350,6 +359,7 @@ static void game_type_select_init(void)
     button_set_click_event_cb(particles_btn, particles_click_cb, NULL);
     button_set_click_event_cb(menu_snow_btn, menu_snow_click_cb, NULL);
     button_set_click_event_cb(remaster_btn, remaster_click_cb, NULL);
+    button_set_click_event_cb(other_remaster_btn, other_remaster_click_cb, NULL);
     button_set_click_event_cb(models_btn, models_click_cb, NULL);
     button_set_click_event_cb(options_back_btn, options_back_cb, NULL);
     show_options(False);
@@ -433,6 +443,7 @@ static void game_type_select_term(void)
     button_delete(particles_btn); particles_btn = NULL;
     button_delete(menu_snow_btn); menu_snow_btn = NULL;
     button_delete(remaster_btn); remaster_btn = NULL;
+    button_delete(other_remaster_btn); other_remaster_btn = NULL;
     button_delete(models_btn); models_btn = NULL;
     options_visible = False;
     requested_options_view = -1;
@@ -465,6 +476,7 @@ START_KEYBOARD_CB( game_type_select_cb )
             case 'u': menu_snow_click_cb(NULL, NULL); break;
             case 'h': remaster_click_cb(NULL, NULL); break;
             case 't': models_click_cb(NULL, NULL); break;
+            case 'o': other_remaster_click_cb(NULL, NULL); break;
             }
         }
         winsys_post_redisplay();

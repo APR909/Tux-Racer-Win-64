@@ -66,6 +66,8 @@ jobs:
         run: |
           set -euo pipefail
           cd engine/build/windows-msys2
+          gcc -std=c99 -Wall -Wextra ../../tests/course_remaster_test.c -o course_remaster_test.exe
+          ./course_remaster_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/sphere_preload_test.c -o sphere_preload_test.exe
           ./sphere_preload_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/options_logic_test.c -o options_logic_test.exe

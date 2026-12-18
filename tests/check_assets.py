@@ -47,6 +47,20 @@ for name in ("snow", "ice", "sky_front", "sky_back", "sky_left", "sky_right", "s
     if len(raw) != 512 + 512 * 512 * 3 or struct.unpack(">HBBHHHH", raw[:12]) != expected:
         errors.append(f"Invalid Bunny Hill SGI texture: {path}")
 
+# Keep the explicit shared-profile allowlist in sync with bundled maps and
+# verify relative asset paths for both base and contributed course directories.
+header = (root / "engine/src/course_remaster.h").read_text()
+allowed = set(re.findall(r'"((?:contrib/)?[a-z_]+)"', header)) - {'bunny_hill'}
+expected = {str(c.parent.relative_to(data / "courses")).replace("\\", "/")
+            for c in courses if c.parent.name != "bunny_hill"}
+if allowed != expected:
+    errors.append(f"Remaster course allowlist differs from bundled courses: {allowed ^ expected}")
+for name in expected:
+    course_dir = data / "courses" / name
+    shared = course_dir / ("../../bunny_hill" if name.startswith("contrib/") else "../bunny_hill")
+    if not (shared / "remaster/visuals.tcl").is_file():
+        errors.append(f"Cannot resolve shared visual profile from {name}")
+
 if errors:
     raise SystemExit("\n".join(errors))
 # The evergreen sprite must be a valid RGBA image with both opaque and

@@ -1,3 +1,4 @@
+#include "course_remaster.h"
 /* 
  * Tux Racer 
  * Copyright (C) 1999-2001 Jasmin F. Patry
@@ -431,9 +432,9 @@ void draw_trees()
 
     int tree_type = -1;
     char *tree_name = 0;
-    bool_t realistic_trees = g_game.race.course != NULL &&
-        strcmp(g_game.race.course, "bunny_hill") == 0 &&
-        getparam_bunny_hill_remaster() && getparam_realistic_models();
+    bool_t realistic_trees = remaster_course_enabled(g_game.race.course,
+        getparam_bunny_hill_remaster(), getparam_other_courses_remaster()) &&
+        getparam_realistic_models();
 
     item_t    *itemLocs;
     int       numItems;

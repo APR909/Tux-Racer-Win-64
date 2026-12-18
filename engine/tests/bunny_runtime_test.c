@@ -72,6 +72,32 @@ int main(int argc, char **argv)
             return 1;
         }
     }
+    /* Check asset resolution from all twelve bundled course directories in
+       the same bare Tcl interpreter used above; never load arbitrary maps. */
+    {
+        const char *others[] = {"bumpy_ride", "frozen_river", "path_of_daggers", "twisty_slope",
+            "contrib/downhill_fear", "contrib/ice_canyon", "contrib/ingos_speedway",
+            "contrib/jools_big_mountain", "contrib/nebula", "contrib/penguins_cant_fly",
+            "contrib/sentinel_towers", "contrib/twin_paths"};
+        unsigned int c;
+        if (Tcl_Eval(ip, "cd ../..") != TCL_OK) return 1; /* data/ */
+        for (c = 0; c < sizeof(others)/sizeof(others[0]); ++c) {
+            char cmd[256];
+            snprintf(cmd, sizeof(cmd), "cd courses/%s; cd %s", others[c],
+                     strncmp(others[c], "contrib/", 8) == 0 ? "../../bunny_hill" : "../bunny_hill");
+            if (Tcl_Eval(ip, cmd) != TCL_OK) {
+                fprintf(stderr, "%s asset directory: %s\n", others[c], Tcl_GetStringResult(ip)); return 1;
+            }
+            Tcl_SetVar(ip, "weather", "sunny", TCL_GLOBAL_ONLY);
+            image_count = 0;
+            if (Tcl_EvalFile(ip, "remaster/visuals.tcl") != TCL_OK || image_count != 9) {
+                fprintf(stderr, "%s shared profile failed: %s (images: %d)\n",
+                        others[c], Tcl_GetStringResult(ip), image_count); return 1;
+            }
+            if (Tcl_Eval(ip, "cd ../..") != TCL_OK) return 1;
+        }
+        if (Tcl_Eval(ip, "cd courses/bunny_hill") != TCL_OK) return 1;
+    }
     /* Also exercise the sunny profile without models and with a short clip. */
     setparam_realistic_models(False);
     setparam_forward_clip_distance(10);

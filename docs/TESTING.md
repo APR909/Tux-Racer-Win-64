@@ -34,13 +34,13 @@ These are manual checks, not assertions that the packaged binary passed them.
 
 The source-build candidate has an Options button on its main menu. The left
 column contains game settings; the right column has falling snow, snow spray,
-menu snow, Bunny Hill remaster and model toggles. Test each independently,
+menu snow, Bunny Hill remaster, other maps remaster and model toggles. Test each independently,
 including 640x480 and a larger resolution. Falling snow affects Bunny Hill
 races; snow spray is the particles kicked up by Tux; menu snow affects menus.
 The Bunny Hill remaster and model options require a restart, as do the marked
 display options. Verify toggles persist after a normal exit and restart and
 that disabling the remaster does not delete saves. While in Options, F toggles
-falling snow, P snow spray, U menu snow, H the Bunny Hill profile and T models.
+race snow, P snow spray, U menu snow, H the Bunny Hill profile, O other maps and T models.
 Test music and effects volume independently, return to the main menu and re-enter Options,
 then exit and restart to check persistence. Cycle each control from 0% through
 100% in 10% steps and back to 0%; an initially disabled channel starts at 10%.
