@@ -52,6 +52,13 @@ int main(int argc, char **argv)
         time != 34.0 || fish != 23 || score != 5000) {
         fprintf(stderr, "Winning race result was not recorded\n"); return 4;
     }
+    /* Simulate Back to the event menu and re-entering this cup. */
+    cur_elem = first; last_completed_race = NULL; plyr->lives = INIT_NUM_LIVES;
+    restore_cup_progress();
+    if (cur_elem != second || last_completed_race != first || plyr->lives != 4 ||
+        !is_current_race_first_incomplete()) {
+        fprintf(stderr, "Cup progress lost after returning to event menu\n"); return 8;
+    }
     cur_elem = third;
     if (is_current_race_first_incomplete()) { fprintf(stderr, "Third race unlocked early\n"); return 5; }
     cur_elem = second;
@@ -62,6 +69,19 @@ int main(int argc, char **argv)
     if (cur_elem != second || last_completed_race != first || plyr->lives != 3) {
         fprintf(stderr, "Failed race incorrectly advanced\n"); return 7;
     }
-    puts("Tournament victory, unlock, stored result and failure paths passed (no UI/GL)");
+    cur_elem = first; last_completed_race = NULL; plyr->lives = INIT_NUM_LIVES;
+    restore_cup_progress();
+    if (cur_elem != second || last_completed_race != first || plyr->lives != 3) {
+        fprintf(stderr, "Failed attempt or remaining lives lost on re-entry\n"); return 9;
+    }
+    g_game.race_aborted = True;
+    plyr->lives = 1;
+    process_finished_race();
+    cur_elem = first; last_completed_race = NULL; plyr->lives = INIT_NUM_LIVES;
+    restore_cup_progress();
+    if (cur_elem != first || last_completed_race != NULL || plyr->lives != INIT_NUM_LIVES) {
+        fprintf(stderr, "Exhausted cup should restart rather than retain progress\n"); return 10;
+    }
+    puts("Tournament victory, re-entry, lives and failure paths passed (no UI/GL)");
     return 0;
 }

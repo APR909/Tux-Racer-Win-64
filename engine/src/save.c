@@ -31,6 +31,7 @@ typedef enum {
     INVALID_DATA = -1,
     EVENT_INFO = 0,
     RACE_RESULTS,
+    CUP_PROGRESS,
     NUM_EVENT_DATA_TYPES
 } save_data_type_t;
 
@@ -101,6 +102,8 @@ static hash_table_t progress_save_table;
  * player->event->cup->race->results
  */
 static hash_table_t results_save_table[DIFFICULTY_NUM_LEVELS];
+/* Same player/event/cup/race hierarchy as results, separate namespace. */
+static hash_table_t cup_progress_table[DIFFICULTY_NUM_LEVELS];
 
 /*
  * score_table is indexed on event and references pointers to
@@ -277,6 +280,7 @@ void init_saved_games( void )
 
     for (i=0; i<DIFFICULTY_NUM_LEVELS; i++) {
 	results_save_table[i] = create_hash_table();
+        cup_progress_table[i] = create_hash_table();
     }
  
     if (get_config_dir_name( dir_name, sizeof(dir_name) ) != 0) {
@@ -366,6 +370,19 @@ void init_saved_games( void )
 				     this_save.data.results.score );
 			break;
 
+                    case CUP_PROGRESS:
+                        if (this_save.data.results.difficulty >= 0 &&
+                            this_save.data.results.difficulty < DIFFICULTY_NUM_LEVELS &&
+                            memchr(this_save.data.results.event, 0, sizeof(this_save.data.results.event)) &&
+                            memchr(this_save.data.results.cup, 0, sizeof(this_save.data.results.cup)) &&
+                            memchr(this_save.data.results.race, 0, sizeof(this_save.data.results.race)) &&
+                            this_save.data.results.score > 0 && this_save.data.results.score <= INIT_NUM_LIVES) {
+                            set_saved_cup_progress(player_name, this_save.data.results.event,
+                                this_save.data.results.cup, this_save.data.results.difficulty,
+                                this_save.data.results.race, this_save.data.results.score);
+                        }
+                        break;
+
 		    default:
 			print_warning( IMPORTANT_WARNING, 
 				       "Unrecognized data type in save file." );
@@ -427,7 +444,7 @@ bool_t set_last_completed_cup( char* player, char* event,
 	for( i=0; i<DIFFICULTY_NUM_LEVELS; i++ ) {
 	    level = (difficulty_level_t)i;
 	    strcpy( this_save[level].data.event.event, event );
-	    this_save[level].data.event.difficulty = d;
+	    this_save[level].data.event.difficulty = level;
 
 	    if ( level != d ) {
 		this_save[level].data_type = INVALID_DATA;
@@ -530,6 +547,71 @@ bool_t set_saved_race_results( char *player,
 }
 
 
+/* Partial cup progress is distinct from attempt results: failed attempts
+ * must never unlock a race. An empty last_race means no race has been won. */
+static save_info_t *cup_progress_record(char *player, char *event, char *cup,
+                                        difficulty_level_t d, bool_t create)
+{
+    hash_table_t events, cups, records;
+    save_info_t *record;
+    if (d < 0 || d >= DIFFICULTY_NUM_LEVELS) return NULL;
+    if (!get_hash_entry(cup_progress_table[d], player, (hash_entry_t*)&events)) {
+        if (!create) return NULL;
+        events = create_hash_table(); add_hash_entry(cup_progress_table[d], player, events);
+    }
+    if (!get_hash_entry(events, event, (hash_entry_t*)&cups)) {
+        if (!create) return NULL;
+        cups = create_hash_table(); add_hash_entry(events, event, cups);
+    }
+    if (!get_hash_entry(cups, cup, (hash_entry_t*)&records)) {
+        if (!create) return NULL;
+        records = create_hash_table(); add_hash_entry(cups, cup, records);
+    }
+    if (!get_hash_entry(records, "progress", (hash_entry_t*)&record)) {
+        if (!create) return NULL;
+        record = (save_info_t*)calloc(1, sizeof(*record));
+        if (!record) return NULL;
+        add_hash_entry(records, "progress", record);
+    }
+    return record;
+}
+
+bool_t set_saved_cup_progress(char *player, char *event, char *cup,
+                              difficulty_level_t d, char *last_race, int lives)
+{
+    save_info_t *record;
+    if (!player || !event || !cup || !last_race ||
+        strlen(event) >= MAX_EVENT_NAME_LENGTH || strlen(cup) >= MAX_EVENT_NAME_LENGTH ||
+        strlen(last_race) >= MAX_EVENT_NAME_LENGTH || lives <= 0 || lives > INIT_NUM_LIVES)
+        return False;
+    record = cup_progress_record(player, event, cup, d, True);
+    if (!record) return False;
+    record->data_type = CUP_PROGRESS;
+    strcpy(record->data.results.event, event);
+    strcpy(record->data.results.cup, cup);
+    strcpy(record->data.results.race, last_race);
+    record->data.results.difficulty = d;
+    record->data.results.score = lives;
+    return True;
+}
+
+bool_t get_saved_cup_progress(char *player, char *event, char *cup,
+                              difficulty_level_t d, char **last_race, int *lives)
+{
+    save_info_t *record = cup_progress_record(player, event, cup, d, False);
+    if (!record || record->data_type != CUP_PROGRESS) return False;
+    *last_race = record->data.results.race;
+    *lives = record->data.results.score;
+    return True;
+}
+
+void clear_saved_cup_progress(char *player, char *event, char *cup, difficulty_level_t d)
+{
+    save_info_t *record = cup_progress_record(player, event, cup, d, False);
+    if (record) record->data_type = INVALID_DATA;
+}
+
+
 /*---------------------------------------------------------------------------*/
 /*! 
   Truncates a player's saved data file
@@ -588,8 +670,9 @@ void write_saved_games( void )
     char save_file[BUFF_LEN];
     save_info_t *this_save;
     difficulty_level_t level;
-    int i;
+    int i, pass;
     hash_table_t player_table;
+    hash_table_t source_table;
 
     /* Create list of players */
     player_table = create_hash_table();
@@ -603,8 +686,9 @@ void write_saved_games( void )
     }
     end_hash_scan( player_scan_ptr );
 
-    for (i=0; i<DIFFICULTY_NUM_LEVELS; i++) {
-	begin_hash_scan( results_save_table[i], &player_scan_ptr );
+    for (pass=0; pass<2; ++pass) for (i=0; i<DIFFICULTY_NUM_LEVELS; i++) {
+        source_table = pass == 0 ? results_save_table[i] : cup_progress_table[i];
+	begin_hash_scan( source_table, &player_scan_ptr );
 	while ( next_hash_entry( player_scan_ptr, &player_name, NULL ) ) 
 	{
 	    if ( !get_hash_entry( player_table, player_name, NULL ) ) {
@@ -670,8 +754,9 @@ void write_saved_games( void )
     }
     end_hash_scan( player_scan_ptr );
 
-    for (i=0; i<DIFFICULTY_NUM_LEVELS; i++) {
-	begin_hash_scan( results_save_table[i], &player_scan_ptr );
+    for (pass=0; pass<2; ++pass) for (i=0; i<DIFFICULTY_NUM_LEVELS; i++) {
+        source_table = pass == 0 ? results_save_table[i] : cup_progress_table[i];
+	begin_hash_scan( source_table, &player_scan_ptr );
 	while ( next_hash_entry( player_scan_ptr, &player_name, 
 				 (hash_entry_t*)&event_table ) ) 
 	{
@@ -698,10 +783,8 @@ void write_saved_games( void )
 			    while ( next_hash_entry( race_scan_ptr, NULL,
 						 (hash_entry_t*)&this_save ) )
 			    {
-				fwrite( this_save, 
-					sizeof(save_info_t), 
-					1, 
-					save_stream );
+                                if (this_save->data_type != INVALID_DATA)
+				    fwrite( this_save, sizeof(save_info_t), 1, save_stream );
 				
 			    }
 			    end_hash_scan( race_scan_ptr );

@@ -53,6 +53,9 @@ bool_t set_saved_race_results( char *player,
 			       scalar_t time,
 			       int herring,
 			       int score );
+bool_t set_saved_cup_progress(char *player, char *event, char *cup, difficulty_level_t d, char *last_race, int lives);
+bool_t get_saved_cup_progress(char *player, char *event, char *cup, difficulty_level_t d, char **last_race, int *lives);
+void clear_saved_cup_progress(char *player, char *event, char *cup, difficulty_level_t d);
 void write_saved_games( void );
 
 

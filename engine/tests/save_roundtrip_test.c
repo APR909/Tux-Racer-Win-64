@@ -31,6 +31,11 @@ int main(int argc, char **argv) {
         /* Contains CR, LF, and Windows text-mode EOF byte 0x1a. */
         set_saved_race_results("player", "Event", "Cup", "Race", DIFFICULTY_LEVEL_EASY, 27.5, 23, 0x1a0d0a);
         set_last_completed_cup("player", "Event", DIFFICULTY_LEVEL_EASY, "Cup");
+        set_last_completed_cup("player", "Event", DIFFICULTY_LEVEL_HARD, "Hard Cup");
+        if (!set_saved_cup_progress("player", "Event", "Other Cup", DIFFICULTY_LEVEL_NORMAL, "First", 3) ||
+            !set_saved_cup_progress("player", "Event", "Empty Cup", DIFFICULTY_LEVEL_EASY, "", 2) ||
+            !set_saved_cup_progress("player", "Event", "Cleared", DIFFICULTY_LEVEL_EASY, "First", 1)) return 2;
+        clear_saved_cup_progress("player", "Event", "Cleared", DIFFICULTY_LEVEL_EASY);
         write_saved_games();
         set_high_score("Event", "Cup", "player", 0x1a0d0a);
         write_high_scores();
@@ -38,6 +43,19 @@ int main(int argc, char **argv) {
     }
     if (!strcmp(argv[1], "read")) {
         char *cup = NULL;
+        char *last_race = NULL;
+        int lives = 0;
+        if (!get_last_completed_cup("player", "Event", DIFFICULTY_LEVEL_HARD, &cup) || strcmp(cup, "Hard Cup")) {
+            fprintf(stderr, "Cup completion in another difficulty did not survive restart\n"); return 1;
+        }
+        if (!get_saved_cup_progress("player", "Event", "Other Cup", DIFFICULTY_LEVEL_NORMAL, &last_race, &lives) ||
+            strcmp(last_race, "First") || lives != 3 ||
+            get_saved_cup_progress("player", "Event", "Other Cup", DIFFICULTY_LEVEL_EASY, &last_race, &lives) ||
+            !get_saved_cup_progress("player", "Event", "Empty Cup", DIFFICULTY_LEVEL_EASY, &last_race, &lives) ||
+            strcmp(last_race, "") || lives != 2 ||
+            get_saved_cup_progress("player", "Event", "Cleared", DIFFICULTY_LEVEL_EASY, &last_race, &lives)) {
+            fprintf(stderr, "Partial cup progress or lives did not survive restart\n"); return 1;
+        }
         char *high_player = NULL;
         int high_score = 0;
         if (!get_high_score("Event", "Cup", &high_player, &high_score) ||

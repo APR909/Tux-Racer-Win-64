@@ -837,6 +837,32 @@ static void set_widget_positions_and_draw_decorations()
   \date    Created:  2000-09-24
   \date    Modified: 2000-09-24
 */
+/* Restore only explicit progress for this player, event, cup and difficulty.
+ * Saved attempt results alone are never used to infer a victory. */
+static void restore_cup_progress(void)
+{
+    char *last_race;
+    int lives;
+    list_elem_t elem;
+    if (!get_saved_cup_progress(plyr->name, g_game.current_event, g_game.current_cup,
+                                g_game.difficulty, &last_race, &lives)) return;
+    if (last_race[0] == '\0') {
+        plyr->lives = lives;
+        return;
+    }
+    for (elem = get_list_head(race_list); elem != NULL;
+         elem = get_next_list_elem(race_list, elem)) {
+        race_data_t *race = (race_data_t*)get_list_elem_data(elem);
+        if (strcmp(race->name, last_race) == 0 && elem != get_list_tail(race_list)) {
+            last_completed_race = elem;
+            cur_elem = get_next_list_elem(race_list, elem);
+            plyr->lives = lives;
+            return;
+        }
+    }
+    print_warning(IMPORTANT_WARNING, "Saved cup progress refers to an unknown or final race");
+}
+
 /* Process the just-finished race before constructing the selection widgets. */
 static void process_finished_race(void)
 {
@@ -848,6 +874,16 @@ static void process_finished_race(void)
                 cur_elem = get_next_list_elem(race_list, cur_elem);
         } else {
             plyr->lives -= 1;
+        }
+        if (cup_complete || plyr->lives <= 0) {
+            clear_saved_cup_progress(plyr->name, g_game.current_event,
+                                     g_game.current_cup, g_game.difficulty);
+        } else {
+            char *last_race = last_completed_race ?
+                ((race_data_t*)get_list_elem_data(last_completed_race))->name : "";
+            if (!set_saved_cup_progress(plyr->name, g_game.current_event,
+                    g_game.current_cup, g_game.difficulty, last_race, plyr->lives))
+                print_warning(IMPORTANT_WARNING, "Could not save partial cup progress");
         }
         print_debug(DEBUG_GAME_LOGIC, "Current lives: %d", plyr->lives);
     }
@@ -932,6 +968,7 @@ static void race_select_init(void)
 	    } else {
 		cup_complete = False;
 		last_completed_race = NULL;
+                restore_cup_progress();
 	    }
 	}
     } else {
