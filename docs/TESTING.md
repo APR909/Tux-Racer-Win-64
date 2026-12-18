@@ -168,21 +168,21 @@ Test all camera views on hills, trees, jumps, mirroring and reset; no collision
 or gameplay geometry changes. Automated tests cover settings, selection and
 nominal distances, not real graphical framing or device compatibility.
 
-## Portable Windows ZIP
+## Portable Windows download
 
-The Windows source workflow builds the remaster from source and publishes
-`TuxRacerWin-Revamp-portable`, containing `TuxRacerWin-Revamp.zip` and its
-SHA-256 checksum. Extract the ZIP completely before running `TuxRacerWin.exe`;
-the launcher and data are at its root, while the game executable and all
-bundled DLLs are together in `runtime/`. Run the root launcher, which starts
-the game with the correct working directory even when opened from elsewhere. CI extracts it again and verifies
-all staged files by SHA-256 and checks for missing key files and player saves.
-The separate `windows-source-comparison` artifact retains the build evidence.
+The Windows source workflow builds the remaster from source and publishes the
+`TuxRacerWin-Revamp-portable` artifact. GitHub compresses the staged game folder
+once; after downloading and extracting that ZIP, run the root
+`TuxRacerWin.exe`. There is no second archive inside. The launcher and data are
+at the root, while the game executable and bundled DLLs are in `runtime/`.
+The launcher uses the correct working directory even when opened from elsewhere.
+CI checks the staged package for required files, nested archives and player
+saves. The separate `windows-source-comparison` artifact retains build evidence.
 
 The staging script refuses an existing destination rather than deleting it.
 It checks ordinary PE imports recursively and fails on a missing non-system
 DLL or failed inspection; this does not prove completeness for DLLs loaded
 dynamically. `bash tests/stage_windows_test.sh` exercises those failure cases
-without Windows. The ZIP and CI tests do not replace testing startup, graphics,
-audio and gameplay on a real Windows machine. Keep the original executable
-and its assets as the reference; this portable ZIP is the source remaster.
+without Windows. CI tests do not replace testing startup, graphics, audio and
+gameplay on a real Windows machine. Keep the original executable and its
+assets as the reference; this portable artifact is the source remaster.
