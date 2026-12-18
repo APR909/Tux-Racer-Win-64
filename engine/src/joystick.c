@@ -22,8 +22,8 @@
 
 #if defined( HAVE_SDL ) && defined( HAVE_SDL_JOYSTICKOPEN )
 
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_joystick.h>
+#include <SDL.h>
+#include <SDL_joystick.h>
 
 static SDL_Joystick *joystick = NULL;
 static int num_buttons = 0;

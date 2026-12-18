@@ -67,7 +67,7 @@ endif()
 
 if(APPLE)
     target_compile_definitions(tuxracer PRIVATE GL_SILENCE_DEPRECATION=1)
-    target_link_libraries(tuxracer PRIVATE OpenGL::GLU)
+    target_link_libraries(tuxracer PRIVATE OpenGL::GLU SDL2::SDL2main)
 elseif(WIN32)
     target_link_libraries(tuxracer PRIVATE OpenGL::GLU)
     # SDL2 redirects main() to SDL_main on Windows; SDL2main provides the
@@ -88,11 +88,20 @@ if(TUXRACER_WARNINGS)
     endif()
 endif()
 
-# During development, running from the build tree uses this copied data directory.
+# Prefer an explicitly supplied data tree, then a standalone engine/data tree,
+# then the repository's shared data. All platforms use the same assets.
+set(TUXRACER_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/data" CACHE PATH "Game data directory")
+if(NOT EXISTS "${TUXRACER_DATA_DIR}/tuxracer_init.tcl" AND
+   EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../data/tuxracer_init.tcl")
+    set(TUXRACER_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../data")
+endif()
+if(NOT EXISTS "${TUXRACER_DATA_DIR}/tuxracer_init.tcl")
+    message(FATAL_ERROR "Game data not found: ${TUXRACER_DATA_DIR}")
+endif()
 add_custom_command(TARGET tuxracer POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${CMAKE_CURRENT_SOURCE_DIR}/data
-            $<TARGET_FILE_DIR:tuxracer>/data)
+            "${TUXRACER_DATA_DIR}"
+            "$<TARGET_FILE_DIR:tuxracer>/data")
 
 # Focused regression tests run in the Windows comparison build, without a GUI.
 option(TUXRACER_BUILD_TESTS "Build focused race and save regression tests" OFF)

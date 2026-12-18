@@ -22,6 +22,15 @@ The checked-in **`tuxracer.exe`** and its root-level DLLs are the original
 reference binary, not the Revamp source build. The legacy packaging script
 below packages that original binary separately.
 
+## Linux and macOS builds
+
+Native x86-64 Linux and Intel/Apple Silicon macOS builds are available from the
+[Linux and macOS workflow](../../actions/workflows/unix-source-build.yml).
+They require system dependencies and are not self-contained. See
+[Linux and macOS instructions](docs/UNIX-PORTS.md) for dependencies, executable
+permissions, unsigned-app notes and source builds. These are experimental; CI
+builds do not establish that graphics, audio or gameplay work on every system.
+
 ## Revamp highlights
 
 - Animated 3D menu backgrounds and selected-course flyovers, with an option to

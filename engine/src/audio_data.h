@@ -29,7 +29,7 @@ extern "C"
 
 #if defined(HAVE_SDL) && defined(HAVE_SDL_MIXER)
    
-#include <SDL2/SDL.h>
+#include <SDL.h>
 #include <SDL_mixer.h>
 
 #else
