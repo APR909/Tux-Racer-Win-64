@@ -88,3 +88,14 @@ does not overlap the result, description, preview, life icons or buttons.
 Check practice mode. Completing an event race selects the next race automatically.
 Record whether any discrepancy occurs on Race Over, immediately after
 continuing, or only after restarting, along with the mode and race details.
+
+### First-race display-list preload
+
+The main menu prepares the loaded Tux model's sphere display lists once, after
+its first frame is shown, when `use_sphere_display_list` is enabled. This moves
+list creation out of the first draw; it does not preload course textures or
+terrain, or guarantee that the graphics driver has finished preparing them.
+Compare the first and second starts of the same course after a fresh launch,
+with diagnostic logging disabled. Try both original and remastered models and
+also `use_sphere_display_list false`. Check menu responsiveness, Tux appearance,
+other courses, and switching modes; no interactive GL test is performed in CI.

@@ -21,6 +21,8 @@
 #include "render_util.h"
 #include "hier.h"
 #include "alglib.h"
+#include "tux.h"
+#include "sphere_preload.h"
 
 #define USE_GLUSPHERE 0
 
@@ -196,6 +198,24 @@ static GLuint get_sphere_display_list( int divisions ) {
 
 
 /*--------------------------------------------------------------------------*/
+
+/* Prepare only the sphere resolutions in the loaded character. List
+ * compilation is safe with a current GL context and does not draw a frame. */
+static void prepare_sphere_list(int divisions)
+{
+    (void)get_sphere_display_list(divisions);
+}
+
+void preload_tux_sphere_lists(void)
+{
+    scene_node_t *root;
+    if (!getparam_use_sphere_display_list()) return;
+    if (get_scene_node(get_tux_root_node(), &root) != TCL_OK) {
+        print_warning(IMPORTANT_WARNING, "Cannot prepare Tux display lists");
+        return;
+    }
+    preload_scene_spheres(root, prepare_sphere_list);
+}
 
 /* Traverses the DAG structure and draws the nodes
  */

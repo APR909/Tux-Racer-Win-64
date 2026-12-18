@@ -32,6 +32,7 @@
 #include "joystick.h"
 #include "fonts.h"
 #include "options_logic.h"
+#include "hier_util.h"
 
 static button_t *enter_event_btn = NULL;
 static button_t *practice_btn = NULL;
@@ -357,6 +358,7 @@ static void game_type_select_init(void)
 
 static void game_type_select_loop( scalar_t time_step )
 {
+    static bool_t spheres_preloaded = False;
     if (requested_options_view >= 0) {
         show_options(requested_options_view ? True : False);
         requested_options_view = -1;
@@ -409,6 +411,13 @@ static void game_type_select_loop( scalar_t time_step )
     reshape( getparam_x_resolution(), getparam_y_resolution() );
 
     winsys_swap_buffers();
+
+    /* Show the menu first, then prepare Tux's display lists once while the
+       existing GL context is current. No track or game state is changed. */
+    if (!spheres_preloaded) {
+        spheres_preloaded = True;
+        preload_tux_sphere_lists();
+    }
 }
 
 static void game_type_select_term(void)

@@ -26,6 +26,7 @@ extern "C"
 #define _HIER_UTIL_H
 
 void draw_sphere( int num_divisions );
+void preload_tux_sphere_lists(void);
 
 void traverse_dag( scene_node_t *node, material_t *mat );
 
