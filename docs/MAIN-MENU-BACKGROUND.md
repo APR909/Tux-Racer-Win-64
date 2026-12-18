@@ -1,24 +1,25 @@
 # Animated main menu (experimental)
 
-The main menu rotates through live 3D views of Bunny Hill, Twisty Slope,
+The startup splash screen and main menu rotate through live 3D views of Bunny Hill, Twisty Slope,
 Bumpy Ride, Frozen River and Path of Daggers. A camera follows a path above
 existing terrain; the game is not simulating a player or using recorded video.
 A blue tint and fade keep the original menu text, logo, border and snow legible.
-Other menus keep their original backgrounds.
+The splash replaces the original tiled artwork with the 3D title and a
+continue prompt. Other menus keep their original backgrounds.
 
-The course loader runs synchronously on the GL thread after a menu frame is
-shown. First entry and changes between courses can briefly pause, particularly
+The course loader runs synchronously on the GL thread after a splash or menu
+frame is shown. First entry and changes between courses can briefly pause, particularly
 on slow systems. The race loader's cache is invalidated so the actual selected
 course is reloaded before play. The camera and temporary race settings do not
 change the player's score, lives, actual race or cup progression. This remains
 an experimental feature until tested with a real Windows OpenGL context.
 
-To use the original menu, choose **3D menu: Off** under Options; shortcut V
+To use the original splash and menu background, choose **3D menu: Off** under Options; shortcut V
 works while Options is open. If the menu cannot start, close the game and add
 `set menu_3d_background false` to `config/options.txt`, or create that file in
 an extracted writable copy of the game. Changes are written on normal exit.
 
-Test startup and menu transitions at 640x480 and widescreen, full-screen and
+Test the splash screen (including key and mouse continuation), startup and menu transitions at 640x480 and widescreen, full-screen and
 windowed. Allow all five backgrounds to appear; check fade, clipping, text,
 snow, responsiveness and frame rate. Toggle the feature off and on, enter
 practice and a tournament race, switch courses and weather, test mirrored
@@ -36,8 +37,8 @@ with an icy shimmer and animated glint. It is not a newly drawn or AI-generated
 logo. The original texture is retained and used on other screens and as a
 fallback if the HD texture is missing or cannot load.
 
-Under Options, **Title motion** disables rotation and glow; a static, angled 3D
-logo remains. `python scripts/build-menu-title.py` regenerates the texture and
+Under Options, **Title motion** disables rotation and glow on both screens; a
+static, angled 3D logo remains. `python scripts/build-menu-title.py` regenerates the texture and
 `python scripts/build-menu-title-mesh.py` regenerates its outline (both require
 Pillow). The outline uses a threshold of 128 on the original alpha channel.
 CI checks outline coordinates, projected layout bounds, SGI decoding, Tcl

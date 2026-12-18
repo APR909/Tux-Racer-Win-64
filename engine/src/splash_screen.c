@@ -28,6 +28,11 @@
 #include "multiplayer.h"
 #include "ui_mgr.h"
 #include "ui_snow.h"
+#include "ui_theme.h"
+#include "menu_background.h"
+#include "fonts.h"
+
+static scalar_t splash_elapsed = 0;
 
 #define COORD_OFFSET_AMT -0.5
 static const colour_t background_colour = { 0.48, 0.63, 0.90, 1.0 };
@@ -59,6 +64,8 @@ static void splash_screen_mouse_func( int button, int state, int x, int y )
 void splash_screen_init(void) 
 {
     init_ui_snow();
+    splash_elapsed = 0;
+    menu_background_reset();
 
     winsys_set_display_func( main_loop );
     winsys_set_idle_func( main_loop );
@@ -130,6 +137,8 @@ void splash_screen_loop( scalar_t time_step )
 
     set_gl_options( GUI );
 
+    menu_background_draw(time_step);
+    set_gl_options(GUI);
     ui_setup_display();
 
     if (getparam_ui_snow()) {
@@ -137,13 +146,34 @@ void splash_screen_loop( scalar_t time_step )
 	draw_ui_snow();
     }
 
-    draw_logo();
+    if (getparam_menu_3d_background()) {
+        font_t *font;
+        if (time_step > 0) splash_elapsed += min(time_step, 0.1);
+        ui_draw_splash_title(splash_elapsed, getparam_menu_title_motion());
+        if (get_font_binding("menu_label", &font)) {
+            char message[] = "Press any key or click to continue";
+            int width, ascent, descent;
+            get_font_metrics(font, message, &width, &ascent, &descent);
+            bind_font_texture(font);
+            glColor4f(1, 1, 1, 1);
+            glPushMatrix();
+            glTranslatef((getparam_x_resolution() - width)/2.0,
+                         getparam_y_resolution() * 0.24, 0);
+            draw_string(font, message);
+            glPopMatrix();
+        }
+    } else {
+        /* Disabling 3D menu also restores the original splash artwork. */
+        draw_logo();
+    }
 
     ui_draw();
 
     reshape( getparam_x_resolution(), getparam_y_resolution() );
 
     winsys_swap_buffers();
+    /* Present one frame and allow input before the synchronous course load. */
+    if (!is_mode_change_pending()) menu_background_prepare();
 } 
 
 START_KEYBOARD_CB( splash_screen_cb )
