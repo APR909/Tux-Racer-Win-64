@@ -837,6 +837,22 @@ static void set_widget_positions_and_draw_decorations()
   \date    Created:  2000-09-24
   \date    Modified: 2000-09-24
 */
+/* Process the just-finished race before constructing the selection widgets. */
+static void process_finished_race(void)
+{
+    if (!g_game.race_aborted) update_race_results();
+    if (!g_game.practicing && !cup_complete) {
+        if (was_current_race_won()) {
+            update_for_won_race();
+            if (cur_elem != get_list_tail(race_list))
+                cur_elem = get_next_list_elem(race_list, cur_elem);
+        } else {
+            plyr->lives -= 1;
+        }
+        print_debug(DEBUG_GAME_LOGIC, "Current lives: %d", plyr->lives);
+    }
+}
+
 static void race_select_init(void)
 {
     listbox_list_elem_to_string_fptr_t conv_func = NULL;
@@ -919,25 +935,7 @@ static void race_select_init(void)
 	    }
 	}
     } else {
-	/* Back from a race */
-	if ( !g_game.race_aborted ) {
-	    update_race_results();
-	}
-
-	if (!g_game.practicing && !cup_complete) {
-	    if ( was_current_race_won() ) {
-		update_for_won_race();
-
-		/* Advance to next race */
-		if ( cur_elem != get_list_tail( race_list ) ) {
-		    cur_elem = get_next_list_elem( race_list, cur_elem );
-		}
-	    } else {
-		/* lost race */
-		plyr->lives -= 1;
-	    }
-	    print_debug( DEBUG_GAME_LOGIC, "Current lives: %d", plyr->lives );
-	}
+        process_finished_race();
     }
 
     back_btn = button_create( dummy_pos,
