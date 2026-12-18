@@ -27,33 +27,47 @@ source courses/course_idx.tcl
 # Set Up Music
 #
 
+# Prefer the rendered WAV and retain the original tracker file as fallback.
+# The callbacks return a Tcl boolean; guard errors so a failed WAV never
+# prevents the rest of the game from starting.
+proc load_music_with_tracker_fallback {name basename} {
+    foreach extension {wav it} {
+        set path "music/${basename}.${extension}"
+        if {![file isfile $path]} { continue }
+        if {![catch {tux_load_music $name $path} loaded] && $loaded} {
+            return 1
+        }
+    }
+    return 0
+}
+
 # Splash & Start screens
-if { [tux_load_music start_screen music/start1-jt.it] } {
+if { [load_music_with_tracker_fallback start_screen start1-jt] } {
     tux_bind_music splash_screen start_screen -1
     tux_bind_music start_screen start_screen -1
 }
 
 # Options screen
-if { [tux_load_music options_screen music/options1-jt.it] } {
+if { [load_music_with_tracker_fallback options_screen options1-jt] } {
     tux_bind_music credits_screen options_screen -1
 }
 
 # Music played during race
-if { [tux_load_music racing music/race1-jt.it] } {
+if { [load_music_with_tracker_fallback racing race1-jt] } {
     tux_bind_music intro racing -1
     tux_bind_music racing racing -1
     tux_bind_music paused racing -1
 }
 
 # Alternative original race music; the engine selects a track once per attempt.
-if { [tux_load_music racing_alt music/race2-jt.it] } {
+if { [load_music_with_tracker_fallback racing_alt race2-jt] } {
     tux_bind_music intro_alt racing_alt -1
     tux_bind_music racing_alt racing_alt -1
     tux_bind_music paused_alt racing_alt -1
 }
 
 # Game Over screen
-if { [tux_load_music game_over music/wonrace1-jt.it] } {
+if { [load_music_with_tracker_fallback game_over wonrace1-jt] } {
     tux_bind_music game_over game_over 1
 }
 
