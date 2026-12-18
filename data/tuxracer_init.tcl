@@ -127,6 +127,10 @@ tux_load_font -name trebuchet_white -file fonts/trebuchet.tfm \
 tux_bind_font -binding button_label -font trebuchet_white -size 30
 tux_bind_font -binding button_label_hilit -font trebuchet_white -size 30 \
               -colour { 1.00 0.89 0.01 1.0 }
+# Compact, matching normal/highlight fonts for the two-column options screen.
+tux_bind_font -binding options_label -font trebuchet_white -size 18
+tux_bind_font -binding options_label_hilit -font trebuchet_white -size 18 \
+              -colour { 1.00 0.89 0.01 1.0 }
 tux_bind_font -binding button_label_disabled -font trebuchet_white -size 30 \
               -colour { 1.0 1.0 1.0 0.5 }
 tux_bind_font -binding menu_label -font trebuchet_white -size 30

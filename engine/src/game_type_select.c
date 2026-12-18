@@ -323,23 +323,24 @@ static void game_type_select_init(void)
     button_set_click_event_cb( quit_btn, quit_click_cb, NULL );
 
     options_btn = button_create(dummy_pos, 300, 40, "button_label", "Options");
-    music_btn = button_create(dummy_pos, 250, 32, "button_label", music_label);
-    sound_btn = button_create(dummy_pos, 250, 32, "button_label", sound_label);
-    display_btn = button_create(dummy_pos, 250, 32, "button_label", display_label);
-    resolution_btn = button_create(dummy_pos, 250, 32, "button_label", resolution_label);
-    snowfall_btn = button_create(dummy_pos, 250, 32, "button_label", snowfall_label);
-    particles_btn = button_create(dummy_pos, 250, 32, "button_label", particles_label);
-    menu_snow_btn = button_create(dummy_pos, 250, 32, "button_label", menu_snow_label);
-    remaster_btn = button_create(dummy_pos, 250, 32, "button_label", remaster_label);
-    models_btn = button_create(dummy_pos, 250, 32, "button_label", models_label);
-    options_back_btn = button_create(dummy_pos, 250, 32, "button_label", "Back");
+    music_btn = button_create(dummy_pos, 250, 32, "options_label", music_label);
+    sound_btn = button_create(dummy_pos, 250, 32, "options_label", sound_label);
+    display_btn = button_create(dummy_pos, 250, 32, "options_label", display_label);
+    resolution_btn = button_create(dummy_pos, 250, 32, "options_label", resolution_label);
+    snowfall_btn = button_create(dummy_pos, 250, 32, "options_label", snowfall_label);
+    particles_btn = button_create(dummy_pos, 250, 32, "options_label", particles_label);
+    menu_snow_btn = button_create(dummy_pos, 250, 32, "options_label", menu_snow_label);
+    remaster_btn = button_create(dummy_pos, 250, 32, "options_label", remaster_label);
+    models_btn = button_create(dummy_pos, 250, 32, "options_label", models_label);
+    options_back_btn = button_create(dummy_pos, 250, 32, "options_label", "Back");
     {
-        button_t *all[] = {options_btn, music_btn, sound_btn, display_btn, resolution_btn,
+        button_t *all[] = {music_btn, sound_btn, display_btn, resolution_btn,
                            snowfall_btn, particles_btn, menu_snow_btn, remaster_btn, models_btn, options_back_btn};
         unsigned int i;
         for (i = 0; i < sizeof(all)/sizeof(all[0]); ++i)
-            button_set_hilit_font_binding(all[i], "button_label_hilit");
+            button_set_hilit_font_binding(all[i], "options_label_hilit");
     }
+    button_set_hilit_font_binding(options_btn, "button_label_hilit");
     button_set_click_event_cb(options_btn, options_click_cb, NULL);
     button_set_click_event_cb(music_btn, music_click_cb, NULL);
     button_set_click_event_cb(sound_btn, sound_click_cb, NULL);
