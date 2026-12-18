@@ -15,6 +15,7 @@ jobs:
       - run: python3 tests/options_font_metrics.py
       - run: python3 tests/race_background_layout.py
       - run: python3 tests/menu_theme_audio.py
+      - run: bash tests/stage_windows_test.sh
   windows-package:
     runs-on: windows-latest
     steps:

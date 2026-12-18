@@ -167,3 +167,20 @@ adjust the actual distance. The prerace intro uses its original 4.0 target.
 Test all camera views on hills, trees, jumps, mirroring and reset; no collision
 or gameplay geometry changes. Automated tests cover settings, selection and
 nominal distances, not real graphical framing or device compatibility.
+
+## Portable Windows ZIP
+
+The Windows source workflow builds the remaster from source and publishes
+`TuxRacerWin-Revamp-portable`, containing `TuxRacerWin-Revamp.zip` and its
+SHA-256 checksum. Extract the ZIP completely before running `TuxRacerWin.exe`;
+the game files are organized at its root. CI extracts it again and verifies
+all staged files by SHA-256 and checks for missing key files and player saves.
+The separate `windows-source-comparison` artifact retains the build evidence.
+
+The staging script refuses an existing destination rather than deleting it.
+It checks ordinary PE imports recursively and fails on a missing non-system
+DLL or failed inspection; this does not prove completeness for DLLs loaded
+dynamically. `bash tests/stage_windows_test.sh` exercises those failure cases
+without Windows. The ZIP and CI tests do not replace testing startup, graphics,
+audio and gameplay on a real Windows machine. Keep the original executable
+and its assets as the reference; this portable ZIP is the source remaster.

@@ -4,12 +4,14 @@ on:
     paths:
       - 'engine/**'
       - 'data/**'
+      - 'tests/**'
       - '.github/workflows/windows-source-build.yml'
       - 'scripts/compare-windows.ps1'
   pull_request:
     paths:
       - 'engine/**'
       - 'data/**'
+      - 'tests/**'
       - '.github/workflows/windows-source-build.yml'
       - 'scripts/compare-windows.ps1'
   workflow_dispatch:
@@ -137,6 +139,43 @@ jobs:
       - name: Compare executable metadata
         shell: pwsh
         run: ./scripts/compare-windows.ps1 -Original ./tuxracer.exe -Candidate ./engine/build/windows-msys2/TuxRacerWin.exe -Output ./engine/build/metadata/comparison.txt
+      - name: Compress and verify portable Windows package
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $package = (Resolve-Path 'engine/build/windows-msys2/package').Path
+          $zip = Join-Path (Resolve-Path 'engine/build/windows-msys2').Path 'TuxRacerWin-Revamp.zip'
+          $verify = Join-Path $env:RUNNER_TEMP 'tuxracer-verify-zip'
+          [IO.Compression.ZipFile]::CreateFromDirectory($package, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
+          [IO.Compression.ZipFile]::ExtractToDirectory($zip, $verify)
+          $files = @(Get-ChildItem -LiteralPath $package -File -Recurse)
+          $extracted = @(Get-ChildItem -LiteralPath $verify -File -Recurse)
+          if ($files.Count -ne $extracted.Count) { throw 'ZIP file count differs from staged package' }
+          foreach ($file in $files) {
+            $relative = $file.FullName.Substring($package.Length).TrimStart('\', '/')
+            $copy = Join-Path $verify $relative
+            if (!(Test-Path -LiteralPath $copy -PathType Leaf) -or
+                (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $copy -Algorithm SHA256).Hash) {
+              throw "ZIP content mismatch: $relative"
+            }
+          }
+          foreach ($required in @('TuxRacerWin.exe', 'COPYING', 'README.txt', 'data/tuxracer_init.tcl', 'data/music/start1-revamp.wav', 'data/courses/bunny_hill/course.tcl')) {
+            if (!(Test-Path -LiteralPath (Join-Path $verify $required) -PathType Leaf)) { throw "ZIP missing $required" }
+          }
+          if (Get-ChildItem -LiteralPath $verify -Recurse -File -Filter '*.sav') { throw 'ZIP contains player saves' }
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
+          Set-Content -LiteralPath "$zip.sha256" -Value "$hash  TuxRacerWin-Revamp.zip" -Encoding ascii
+          Write-Output "Verified $($files.Count) files; ZIP $([math]::Round((Get-Item $zip).Length / 1MB, 1)) MiB; SHA256 $hash"
+          Remove-Item -LiteralPath $verify -Recurse -Force
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: TuxRacerWin-Revamp-portable
+          path: |
+            engine/build/windows-msys2/TuxRacerWin-Revamp.zip
+            engine/build/windows-msys2/TuxRacerWin-Revamp.zip.sha256
+          if-no-files-found: error
+          compression-level: 0
       - name: Upload comparison build and evidence
         uses: actions/upload-artifact@v4
         with:
