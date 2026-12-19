@@ -103,7 +103,14 @@ jobs:
           gcc -std=c99 -Wall -Wextra ../../tests/performance_stats_test.c -o performance_stats_test.exe
           ./performance_stats_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/wav_music_test.c -lSDL2_mixer -lSDL2 -o wav_music_test.exe
-          ./wav_music_test.exe
+          if ./wav_music_test.exe > wav_music_test.log 2>&1; then
+            cat wav_music_test.log
+          else
+            rc=$?
+            echo "::error::SDL_mixer music/sound test exit $rc: $(tail -n 10 wav_music_test.log | tr '\r\n' ' ')"
+            cat wav_music_test.log
+            exit "$rc"
+          fi
           gcc -std=c99 -Wall -Wextra ../../tests/arena_intro_test.c -o arena_intro_test.exe
           ./arena_intro_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/menu_title_test.c -lm -o menu_title_test.exe
@@ -124,7 +131,14 @@ jobs:
           ./race_layout_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/bunny_effects_test.c -lm -o bunny_effects_test.exe
           ./bunny_effects_test.exe
-          (cd ../../data && ../build/windows-msys2/menu_audio_integration_test.exe)
+          if (cd ../../data && ../build/windows-msys2/menu_audio_integration_test.exe) > menu_audio_integration_test.log 2>&1; then
+            cat menu_audio_integration_test.log
+          else
+            rc=$?
+            echo "::error::Startup audio integration test exit $rc: $(tail -n 10 menu_audio_integration_test.log | tr '\r\n' ' ')"
+            cat menu_audio_integration_test.log
+            exit "$rc"
+          fi
           ./menu_background_state_test.exe
           ./race_score_test.exe
           mkdir -p tournament-test/config
