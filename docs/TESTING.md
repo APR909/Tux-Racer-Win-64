@@ -7,7 +7,14 @@ package. The asset check covers literal startup loads and course maps, not
 dynamic Tcl paths. The latter verifies expected files, a 64-bit
 PE header and absence of saves; it does not launch the game or validate every
 asset and DLL dependency. The Tcl test checks bundled contributed-course
-metadata, invalid inputs, no command substitution and file-handle closure.
+metadata, invalid inputs, no command substitution and file-handle closure. The
+Linux checks and Windows source-build workflows also compile headless C
+regressions for SGI decoding (valid 1–4 channel images, malformed/truncated
+headers and RLE rows, and five repeated loads of every checked-in `.rgb` asset)
+and texture-limit dimensions. The Windows source-build runtime test also checks
+that mismatched course terrain images fail cleanly. These tests do not create an
+OpenGL context: GLU uploads, actual rendering, input, gameplay, and physical
+audio remain untested by those checks.
 
 ## Manual Windows smoke test
 

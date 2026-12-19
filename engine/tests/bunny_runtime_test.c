@@ -148,6 +148,14 @@ int main(int argc, char **argv)
                      "tux_elev_scale 7; tux_elev elev.rgb; tux_terrain terrain.rgb") != TCL_OK) {
         fprintf(stderr, "Course maps failed: %s\n", Tcl_GetStringResult(ip)); return 1;
     }
+    /* A mismatched terrain bitmap is a recoverable course error; exercise the
+       rejection path after a valid map load so image cleanup is covered. */
+    if (Tcl_Eval(ip, "tux_terrain ../common/snow.rgb") != TCL_ERROR ||
+        strstr(Tcl_GetStringResult(ip), "same dimensions") == NULL) {
+        fprintf(stderr, "Mismatched terrain image was not rejected cleanly: %s\n",
+                Tcl_GetStringResult(ip));
+        return 1;
+    }
     {
         int nx, ny, variant, step;
         point_t view;

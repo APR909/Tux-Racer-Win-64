@@ -590,7 +590,8 @@ static int terrain_cb ( ClientData cd, Tcl_Interp *ip, int argc, const char *arg
         Tcl_AppendResult(ip, argv[0], ": terrain bitmap must have same " 
 			 "dimensions as elevation bitmap",
 			 (char *)0 );
-
+        free(terrain_img->data);
+        free(terrain_img);
 	return TCL_ERROR;
     }
 

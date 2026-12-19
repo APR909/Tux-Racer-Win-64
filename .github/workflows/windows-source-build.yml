@@ -83,6 +83,11 @@ jobs:
         run: |
           set -euo pipefail
           cd engine/build/windows-msys2
+          gcc -std=c99 -Wall -Wextra ../../tests/image_memory_test.c -o image_memory_test.exe
+          ./image_memory_test.exe --selftest
+          find data -type f -name '*.rgb' -print0 | xargs -0 ./image_memory_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/texture_scale_test.c -o texture_scale_test.exe
+          ./texture_scale_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/weather_effects_test.c -lm -o weather_effects_test.exe
           ./weather_effects_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/remaster_visual_test.c -lm -o remaster_visual_test.exe

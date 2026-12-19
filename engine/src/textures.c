@@ -21,12 +21,25 @@
 #include "tuxracer.h"
 #include "textures.h"
 #include "image.h"
+#include "texture_scale_logic.h"
 #include "hash.h"
 #include "list.h"
 
 static bool_t initialized = False;
 static hash_table_t texture_table;
 static hash_table_t binding_table;
+
+
+static GLenum texture_image_format(int channels)
+{
+    switch (channels) {
+    case 1: return GL_LUMINANCE;
+    case 2: return GL_LUMINANCE_ALPHA;
+    case 3: return GL_RGB;
+    case 4: return GL_RGBA;
+    default: return (GLenum)0;
+    }
+}
 
 
 bool_t get_texture_binding( char *binding, GLuint *texid )
@@ -74,99 +87,150 @@ int get_min_filter()
     }
 }
 
-bool_t load_texture( char *texname, char *filename, int repeatable )
+bool_t load_texture(char *texname, char *filename, int repeatable)
 {
     IMAGE *texImage;
     texture_node_t *tex;
-    int max_texture_size;
+    int max_texture_size, scaled_width, scaled_height;
+    GLenum pixel_format;
+    GLuint new_texture_id;
+    size_t row_bytes, output_size;
+    GLint old_pack_alignment;
+    int result;
 
-
-    print_debug(DEBUG_TEXTURE, "Loading texture %s from file: %s", 
-		texname, filename);
-    if ( initialized == False ) {
-        check_assertion( 0, "texture module not initialized" );
-    } 
-
-    texImage = ImageLoad( filename );
-
-    if ( texImage == NULL ) {
-    	print_warning( IMPORTANT_WARNING, 
-		       "couldn't load image %s", filename );
-    	return False;
+    print_debug(DEBUG_TEXTURE, "Loading texture %s from file: %s",
+                texname, filename);
+    if (initialized == False) {
+        check_assertion(0, "texture module not initialized");
     }
 
-    if (get_hash_entry( texture_table, texname, (hash_entry_t*)&tex )) { 
-	print_debug(DEBUG_TEXTURE, "Found texture %s with id: %d", 
-		    texname, tex->texture_id);
-        glDeleteTextures( 1, &(tex->texture_id) );
+    texImage = ImageLoad(filename);
+    if (texImage == NULL) {
+        print_warning(IMPORTANT_WARNING, "couldn't load image %s", filename);
+        return False;
+    }
+
+    pixel_format = texture_image_format(texImage->sizeZ);
+    if (pixel_format == 0) {
+        print_warning(IMPORTANT_WARNING, "Unsupported channel count in texture %s", filename);
+        free(texImage->data);
+        free(texImage);
+        return False;
+    }
+
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &max_texture_size);
+    if (!texture_scaled_dimensions(texImage->sizeX, texImage->sizeY,
+                                   max_texture_size, &scaled_width, &scaled_height)) {
+        print_warning(IMPORTANT_WARNING,
+                      "Invalid texture dimensions or driver limit for %s", filename);
+        free(texImage->data);
+        free(texImage);
+        return False;
+    }
+
+    if (scaled_width != texImage->sizeX || scaled_height != texImage->sizeY) {
+        if (!texture_scaled_buffer_size(scaled_width, scaled_height,
+                                        texImage->sizeZ, &row_bytes, &output_size)) {
+            print_warning(IMPORTANT_WARNING, "Scaled texture %s is too large", filename);
+            free(texImage->data);
+            free(texImage);
+            return False;
+        }
+        {
+            unsigned char *newdata = (unsigned char *)malloc(output_size);
+            if (newdata == NULL) {
+                print_warning(IMPORTANT_WARNING, "Out of memory scaling texture %s", filename);
+                free(texImage->data);
+                free(texImage);
+                return False;
+            }
+            print_debug(DEBUG_TEXTURE, "Texture `%s' too large -- scaling to %dx%d",
+                        filename, scaled_width, scaled_height);
+            glGetIntegerv(GL_PACK_ALIGNMENT, &old_pack_alignment);
+            glPixelStorei(GL_PACK_ALIGNMENT, 4);
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+            result = gluScaleImage(pixel_format,
+                                   texImage->sizeX, texImage->sizeY, GL_UNSIGNED_BYTE,
+                                   texImage->data, scaled_width, scaled_height,
+                                   GL_UNSIGNED_BYTE, newdata);
+            glPixelStorei(GL_PACK_ALIGNMENT, old_pack_alignment);
+            if (result != 0) {
+                print_warning(IMPORTANT_WARNING,
+                              "Could not scale texture %s (GLU error %d)", filename, result);
+                free(newdata);
+                free(texImage->data);
+                free(texImage);
+                return False;
+            }
+            free(texImage->data);
+            texImage->data = newdata;
+            texImage->sizeX = scaled_width;
+            texImage->sizeY = scaled_height;
+        }
+    }
+
+    if (get_hash_entry(texture_table, texname, (hash_entry_t *)&tex)) {
+        print_debug(DEBUG_TEXTURE, "Found texture %s with id: %d",
+                    texname, tex->texture_id);
     } else {
-        tex = (texture_node_t*)malloc(sizeof(texture_node_t));
-
-	check_assertion( tex != NULL, "out of memory" );
-
-	tex->ref_count = 0;
-	add_hash_entry( texture_table, texname, (hash_entry_t)tex ); 
+        tex = NULL;
     }
- 
-    tex->repeatable = repeatable;
-    glGenTextures( 1, &(tex->texture_id) );
-    glBindTexture( GL_TEXTURE_2D, tex->texture_id );
 
+    glGenTextures(1, &new_texture_id);
+    if (new_texture_id == 0) {
+        print_warning(IMPORTANT_WARNING, "Could not allocate OpenGL texture for %s", filename);
+        free(texImage->data);
+        free(texImage);
+        return False;
+    }
+    glBindTexture(GL_TEXTURE_2D, new_texture_id);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 
-
-    if ( repeatable ) {
-	glTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT );
-	glTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT );
+    if (repeatable) {
+        glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
     } else {
-	glTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP );
-	glTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP );
+        glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
+        glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
     }
-    glTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
-    glTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, 
-                     get_min_filter() );
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, get_min_filter());
 
-    /* Check if we need to scale image */
-    glGetIntegerv( GL_MAX_TEXTURE_SIZE, &max_texture_size );
-    if ( texImage->sizeX > max_texture_size ||
-	 texImage->sizeY > max_texture_size ) 
-    {
-	char *newdata = (char*)malloc( texImage->sizeZ *
-				       max_texture_size *
-				       max_texture_size );
-
-	check_assertion( newdata != NULL, "out of memory" );
-
-	print_debug( DEBUG_TEXTURE, "Texture `%s' too large -- scaling to "
-		     "maximum allowed size",
-		     filename );
-
-	/* In the case of large- or small-aspect ratio textures, this
-           could end up using *more* space... oh well. */
-	gluScaleImage( texImage->sizeZ == 3 ? GL_RGB : GL_RGBA,
-		       texImage->sizeX, texImage->sizeY, 
-		       GL_UNSIGNED_BYTE,
-		       texImage->data,
-		       max_texture_size, max_texture_size, 
-		       GL_UNSIGNED_BYTE,
-		       newdata );
-
-	free( texImage->data );
-	texImage->data = (unsigned char*) newdata;
-	texImage->sizeX = max_texture_size;
-	texImage->sizeY = max_texture_size;
+    result = gluBuild2DMipmaps(GL_TEXTURE_2D, texImage->sizeZ,
+                               texImage->sizeX, texImage->sizeY, pixel_format,
+                               GL_UNSIGNED_BYTE, texImage->data);
+    if (result != 0) {
+        print_warning(IMPORTANT_WARNING,
+                      "Could not upload texture %s (GLU error %d)", filename, result);
+        glDeleteTextures(1, &new_texture_id);
+        free(texImage->data);
+        free(texImage);
+        return False;
     }
 
-    gluBuild2DMipmaps( GL_TEXTURE_2D, texImage->sizeZ, texImage->sizeX,
-		       texImage->sizeY, texImage->sizeZ == 3 ? GL_RGB : GL_RGBA, 
-		       GL_UNSIGNED_BYTE, texImage->data );
+    if (tex != NULL) {
+        glDeleteTextures(1, &tex->texture_id);
+        tex->texture_id = new_texture_id;
+        tex->repeatable = repeatable;
+    } else {
+        tex = (texture_node_t *)malloc(sizeof(texture_node_t));
+        if (tex == NULL) {
+            print_warning(IMPORTANT_WARNING, "Out of memory storing texture %s", filename);
+            glDeleteTextures(1, &new_texture_id);
+            free(texImage->data);
+            free(texImage);
+            return False;
+        }
+        tex->texture_id = new_texture_id;
+        tex->repeatable = repeatable;
+        tex->ref_count = 0;
+        add_hash_entry(texture_table, texname, (hash_entry_t)tex);
+    }
 
-    free( texImage->data );
-    free( texImage );
-
+    free(texImage->data);
+    free(texImage);
     return True;
-} 
-
+}
 
 bool_t 
 get_texture( char *texname, texture_node_t **tex )

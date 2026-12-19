@@ -22,6 +22,7 @@
 
 #include "tuxracer.h"
 #include "image.h"
+#include <string.h>
 
 #define IMAGIC      0x01da
 #define IMAGIC_SWAP 0xda01
@@ -42,7 +43,6 @@
        unsigned long colorMap;
        FILE *file;
        unsigned char *tmp[5];
-       unsigned long rleEnd;
        unsigned int *rowStart;
        unsigned int *rowSize;
      } Image;
@@ -52,74 +52,90 @@ static Image *ImageOpen(char *fileName)
 {
   Image *image;
   unsigned int *rowStart, *rowSize, ulTmp;
+  size_t row_table_bytes;
+  unsigned char color_map[4];
   int x, i;
+  long file_size;
+  unsigned long long table_end;
 
   image = (Image *)malloc(sizeof(Image));
-  if (image == NULL) 
-    {
+  if (image == NULL) {
+    fprintf(stderr, "Out of memory!\n");
+    winsys_exit(-1);
+  }
+  memset(image, 0, sizeof(Image));
+  if ((image->file = fopen(fileName, "rb")) == NULL) {
+    free(image);
+    return NULL;
+  }
+  if (fread(image, 1, 12, image->file) != 12) goto invalid;
+  if (image->imagic == IMAGIC_SWAP) {
+    image->type = SWAP_SHORT_BYTES(image->type);
+    image->dim = SWAP_SHORT_BYTES(image->dim);
+    image->sizeX = SWAP_SHORT_BYTES(image->sizeX);
+    image->sizeY = SWAP_SHORT_BYTES(image->sizeY);
+    image->sizeZ = SWAP_SHORT_BYTES(image->sizeZ);
+  } else if (image->imagic != IMAGIC) goto invalid;
+
+  /* Only 8-bit verbatim/RLE SGI images and 1..4 channels are supported. */
+  if ((image->type != 0x0001 && image->type != 0x0101) ||
+      image->dim < 1 || image->dim > 3 || !image->sizeX || !image->sizeY ||
+      !image->sizeZ || image->sizeZ > 4) goto invalid;
+  if (fseek(image->file, 0, SEEK_END) != 0 || (file_size = ftell(image->file)) < 512)
+    goto invalid;
+  /* Palette-mapped SGI data is not expanded by this direct-color decoder. */
+  if (fseek(image->file, 104, SEEK_SET) != 0 ||
+      fread(color_map, 1, sizeof(color_map), image->file) != sizeof(color_map) ||
+      color_map[0] || color_map[1] || color_map[2] || color_map[3]) goto invalid;
+  if (image->type == 0x0001 &&
+      512ULL + (unsigned long long)image->sizeX * image->sizeY * image->sizeZ >
+      (unsigned long long)file_size) goto invalid;
+
+  if (image->type == 0x0101) {
+    row_table_bytes = (size_t)image->sizeY * image->sizeZ * sizeof(unsigned int);
+    table_end = 512ULL + 2ULL * row_table_bytes;
+    /* Validate the complete offset/length tables before allocating scanlines. */
+    if (table_end > (unsigned long long)file_size) goto invalid;
+    image->rowStart = (unsigned int *)malloc(row_table_bytes);
+    image->rowSize = (unsigned int *)malloc(row_table_bytes);
+    if (image->rowStart == NULL || image->rowSize == NULL) {
       fprintf(stderr, "Out of memory!\n");
       winsys_exit(-1);
     }
-  if ((image->file = fopen(fileName, "rb")) == NULL) 
-    {
-      free( image );
-      return NULL;
+    if (fseek(image->file, 512, SEEK_SET) != 0 ||
+        fread(image->rowStart, 1, row_table_bytes, image->file) != row_table_bytes ||
+        fread(image->rowSize, 1, row_table_bytes, image->file) != row_table_bytes)
+      goto invalid;
+    x = (int)(row_table_bytes / sizeof(unsigned int));
+    rowStart = image->rowStart;
+    rowSize = image->rowSize;
+    for (i = 0; i < x; i++) {
+      if (image->imagic == IMAGIC_SWAP) {
+        ulTmp = rowStart[i]; rowStart[i] = SWAP_LONG_BYTES(ulTmp);
+        ulTmp = rowSize[i]; rowSize[i] = SWAP_LONG_BYTES(ulTmp);
+      }
+      if (rowStart[i] < table_end || rowSize[i] == 0 ||
+          rowSize[i] > (unsigned int)image->sizeX * 2u + 2u ||
+          (unsigned long long)rowStart[i] + rowSize[i] > (unsigned long long)file_size)
+        goto invalid;
     }
-  /*
-   *	Read the image header
-   */
-  fread(image, 1, 12, image->file);
-  /*
-   *	Check byte order
-   */
-  if (image->imagic == IMAGIC_SWAP) 
-    {
-      image->type = SWAP_SHORT_BYTES(image->type);
-      image->dim = SWAP_SHORT_BYTES(image->dim);
-      image->sizeX = SWAP_SHORT_BYTES(image->sizeX);
-      image->sizeY = SWAP_SHORT_BYTES(image->sizeY);
-      image->sizeZ = SWAP_SHORT_BYTES(image->sizeZ);
-    }
+  }
 
-  for ( i = 0 ; i <= image->sizeZ ; i++ )
-    {
-      image->tmp[i] = (unsigned char *)malloc(image->sizeX*256);
-      if (image->tmp[i] == NULL ) 
-	{
-	  fprintf(stderr, "Out of memory!\n");
-	  winsys_exit(-1);
-	}
+  for (i = 0; i <= image->sizeZ; i++) {
+    image->tmp[i] = (unsigned char *)malloc((size_t)image->sizeX * 256);
+    if (image->tmp[i] == NULL) {
+      fprintf(stderr, "Out of memory!\n");
+      winsys_exit(-1);
     }
-
-  if ((image->type & 0xFF00) == 0x0100) /* RLE image */
-    {
-      x = image->sizeY * image->sizeZ * sizeof(int);
-      image->rowStart = (unsigned int *)malloc(x);
-      image->rowSize = (unsigned int *)malloc(x);
-      if (image->rowStart == NULL || image->rowSize == NULL) 
-	{
-	  fprintf(stderr, "Out of memory!\n");
-	  winsys_exit(-1);
-	}
-      image->rleEnd = 512 + (2 * x);
-      fseek(image->file, 512, SEEK_SET);
-      fread(image->rowStart, 1, x, image->file);
-      fread(image->rowSize, 1, x, image->file);
-      if (image->imagic == IMAGIC_SWAP) 
-	{
-	  x /= sizeof(int);
-	  rowStart = image->rowStart;
-	  rowSize = image->rowSize;
-	  while (x--) 
-	    {
-	      ulTmp = *rowStart;
-	      *rowStart++ = SWAP_LONG_BYTES(ulTmp);
-	      ulTmp = *rowSize;
-	      *rowSize++ = SWAP_LONG_BYTES(ulTmp);
-	    }
-	}
-    }
+  }
   return image;
+invalid:
+  if (image->file) fclose(image->file);
+  for (i = 0; i < 5; i++) free(image->tmp[i]);
+  free(image->rowStart);
+  free(image->rowSize);
+  free(image);
+  return NULL;
 }
 
 static void ImageClose( Image *image)
@@ -127,94 +143,71 @@ static void ImageClose( Image *image)
   int i;
 
   fclose(image->file);
+  if ((image->type & 0xFF00) == 0x0100) {
+    free(image->rowStart);
+    free(image->rowSize);
+  }
   for ( i = 0 ; i <= image->sizeZ ; i++ )
     free(image->tmp[i]);
   free(image);
 }
 
-static void ImageGetRow( Image *image, unsigned char *buf, int y, int z)
+/* Return failure for truncated or malformed RLE instead of reading outside
+ * either the compressed row or its decoded destination. */
+static int ImageGetRow(Image *image, unsigned char *buf, int y, int z)
 {
-  unsigned char *iPtr, *oPtr, pixel;
+  unsigned char *iPtr, *end, *oPtr;
   int count;
-
-  if ((image->type & 0xFF00) == 0x0100)  /* RLE image */
-    {
-      fseek(image->file, image->rowStart[y+z*image->sizeY], SEEK_SET);
-      fread(image->tmp[0], 1, (unsigned int)image->rowSize[y+z*image->sizeY],
-	    image->file);
-
-      iPtr = image->tmp[0];
-      oPtr = buf;
-      while (1) 
-	{
-	  pixel = *iPtr++;
-	  count = (int)(pixel & 0x7F);
-	  if (!count)
-	    return;
-	  if (pixel & 0x80) 
-	    {
-	      while (count--) 
-		{
-		  *oPtr++ = *iPtr++;
-		}
-	    } 
-	  else 
-	    {
-	      pixel = *iPtr++;
-	      while (count--) 
-		{
-		  *oPtr++ = pixel;
-		}
-	    }
-	}
+  if (image->type == 0x0101) {
+    unsigned int row = y + z * image->sizeY;
+    if (fseek(image->file, image->rowStart[row], SEEK_SET) != 0 ||
+        fread(image->tmp[0], 1, image->rowSize[row], image->file) != image->rowSize[row])
+      return 0;
+    iPtr = image->tmp[0];
+    end = iPtr + image->rowSize[row];
+    oPtr = buf;
+    while (iPtr < end) {
+      unsigned char pixel = *iPtr++;
+      count = (int)(pixel & 0x7F);
+      if (!count) return oPtr == buf + image->sizeX;
+      if (count > image->sizeX - (oPtr - buf)) return 0;
+      if (pixel & 0x80) {
+        if (end - iPtr < count) return 0;
+        memcpy(oPtr, iPtr, count);
+        iPtr += count; oPtr += count;
+      } else {
+        if (iPtr == end) return 0;
+        memset(oPtr, *iPtr++, count);
+        oPtr += count;
+      }
     }
-  else /* verbatim image */
-    {
-      fseek(image->file, 512+(y*image->sizeX)+(z*image->sizeX*image->sizeY),
-	    SEEK_SET);
-      fread(buf, 1, image->sizeX, image->file);
-    }
+    return 0;
+  }
+  if (fseek(image->file, 512L + ((long)y * image->sizeX) +
+            ((long)z * image->sizeX * image->sizeY), SEEK_SET) != 0) return 0;
+  return fread(buf, 1, image->sizeX, image->file) == image->sizeX;
 }
 
-static void ImageGetRawData( Image *image, unsigned char *data)
+static int ImageGetRawData(Image *image, unsigned char *data)
 {
   int i, j, k;
-  int remain = 0;
-
-  switch ( image->sizeZ )
-    {
-    case 1:
-      remain = image->sizeX % 4;
-      break;
-    case 2:
-      remain = image->sizeX % 2;
-      break;
-    case 3:
-      remain = (image->sizeX * 3) & 0x3;
-      if (remain)
-	remain = 4 - remain;
-      break;
-    case 4:
-      remain = 0;
-      break;
-    }
-
-  for (i = 0; i < image->sizeY; i++) 
-    {
-      for ( k = 0; k < image->sizeZ ; k++ )
-	ImageGetRow(image, image->tmp[k+1], i, k);
-      for (j = 0; j < image->sizeX; j++) 
-	for ( k = 1; k <= image->sizeZ ; k++ )
-	  *data++ = *(image->tmp[k] + j);
-      data += remain;
-    }
+  int remain = (4 - ((image->sizeX * image->sizeZ) & 3)) & 3;
+  for (i = 0; i < image->sizeY; i++) {
+    for (k = 0; k < image->sizeZ; k++)
+      if (!ImageGetRow(image, image->tmp[k+1], i, k)) return 0;
+    for (j = 0; j < image->sizeX; j++)
+      for (k = 1; k <= image->sizeZ; k++)
+        *data++ = *(image->tmp[k] + j);
+    data += remain;
+  }
+  return 1;
 }
 
 IMAGE *ImageLoad(char *fileName)
 {
   Image *image;
   IMAGE *final;
-  int sx;
+  size_t sx;
 
   image = ImageOpen(fileName);
 
@@ -241,7 +234,7 @@ IMAGE *ImageLoad(char *fileName)
   sx = ( (image->sizeX) * (image->sizeZ) + 3) >> 2;
 
   final->data 
-    = (unsigned char *)malloc( sx * image->sizeY * sizeof(unsigned int));
+    = (unsigned char *)malloc(sx * (size_t)image->sizeY * sizeof(unsigned int));
 
   if (final->data == NULL) 
     {
@@ -249,7 +242,12 @@ IMAGE *ImageLoad(char *fileName)
       winsys_exit(-1);
     }
 
-  ImageGetRawData(image, final->data);
+  if (!ImageGetRawData(image, final->data)) {
+    free(final->data);
+    free(final);
+    ImageClose(image);
+    return NULL;
+  }
   ImageClose(image);
   return final;
 }
