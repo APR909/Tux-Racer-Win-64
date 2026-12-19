@@ -50,7 +50,7 @@ int main(int argc, char **argv)
     ip = Tcl_CreateInterp();
     g_game.tcl_interp = ip;
     {
-        IMAGE *fish = ImageLoad("data/remaster/herring_open.rgb");
+        IMAGE *fish = ImageLoad("data/courses/common/herring_standard.rgb");
         IMAGE *cloud = ImageLoad("data/remaster/cloud_puff.rgb");
         if (!fish || !cloud || fish->sizeX != 256 || fish->sizeY != 256 || fish->sizeZ != 4 ||
             cloud->sizeX != 256 || cloud->sizeY != 256 || cloud->sizeZ != 4) {

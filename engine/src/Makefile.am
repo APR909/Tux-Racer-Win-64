@@ -17,6 +17,10 @@ tuxracer_SOURCES =				\
 	course_quad.h				\
 	course_render.c				\
 	course_render.h				\
+	fish_model.c				\
+	fish_model.h				\
+	fish_model_logic.h			\
+	fish_effects_logic.h			\
 	credits.c				\
 	credits.h				\
 	debug.c					\

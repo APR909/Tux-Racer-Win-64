@@ -66,7 +66,7 @@ for course in courses:
         errors.append(f"{course.relative_to(root)}: missing trees.rgb")
 
 # Visual sprites must be RGBA SGI with meaningful transparency.
-for asset in ("herring_open.rgb", "cloud_puff.rgb"):
+for asset in ("cloud_puff.rgb",):
     path = data / "remaster" / asset
     if not path.is_file():
         errors.append(f"Missing effect sprite {path}")

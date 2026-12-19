@@ -58,6 +58,22 @@ jobs:
           set -o pipefail
           cmake -S engine -B engine/build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DTUXRACER_MODS=OFF -DTUXRACER_BUILD_TESTS=ON -DCMAKE_C_FLAGS='-Wno-error=incompatible-pointer-types' 2>&1 | tee configure.log
           cmake --build engine/build/native --target tuxracer bunny_runtime_test --parallel 2 2>&1 | tee compile.log
+      - name: Build Mesa OpenGL herring integration test
+        if: matrix.platform == 'linux'
+        run: cmake --build engine/build/native --target fish_model_gl_test --parallel 2
+      - name: Render herring with Mesa under Xvfb
+        if: matrix.platform == 'linux'
+        run: |
+          cd engine/build/native
+          SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 timeout 60s xvfb-run -a ./fish_model_gl_test fish-model-preview.ppm
+      - name: Upload Mesa herring preview
+        if: always() && matrix.platform == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fish-model-mesa-preview
+          path: engine/build/native/fish-model-preview.ppm
+          if-no-files-found: warn
+          retention-days: 7
       - name: Check game assets
         run: python3 tests/check_assets.py
       - name: Test package launchers
@@ -68,10 +84,12 @@ jobs:
       - name: Test native decoder
         timeout-minutes: 4
         run: python3 tests/run_bunny_ci.py
-      - name: Test remaster logic
+      - name: Test remaster logic and 3D herring mesh
         run: |
           cc -std=c99 -Wall -Wextra engine/tests/remaster_visual_test.c -lm -o /tmp/remaster_visual_test
           /tmp/remaster_visual_test
+          cc -std=c99 -Wall -Wextra engine/tests/fish_model_test.c -lm -o /tmp/fish_model_test
+          /tmp/fish_model_test
       - name: Smoke test Linux startup under Xvfb
         if: matrix.platform == 'linux'
         run: |

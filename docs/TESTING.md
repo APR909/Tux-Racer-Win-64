@@ -11,10 +11,18 @@ metadata, invalid inputs, no command substitution and file-handle closure. The
 Linux checks and Windows source-build workflows also compile headless C
 regressions for SGI decoding (valid 1–4 channel images, malformed/truncated
 headers and RLE rows, and five repeated loads of every checked-in `.rgb` asset)
-and texture-limit dimensions. The Windows source-build runtime test also checks
-that mismatched course terrain images fail cleanly. These tests do not create an
-OpenGL context: GLU uploads, actual rendering, input, gameplay, and physical
-audio remain untested by those checks.
+and texture-limit dimensions, and the low-poly herring profile, normals and
+animation bounds. The Windows source-build runtime test also checks that
+mismatched course terrain images fail cleanly.
+
+On Linux, the source-build workflow compiles `fish_model_gl_test` and runs it
+with Mesa's software renderer under Xvfb. It opens an SDL OpenGL 2.1 context,
+calls the production fish renderer, checks the GL error state, rendered pixel
+coverage, matrix/attribute stack balance and restoration of touched GL state,
+and uploads a 640x480 PPM preview as the `fish-model-mesa-preview` artifact.
+This verifies an isolated render, not the fish's in-race visibility, final
+appearance on hardware drivers, input/gameplay, or physical audio; those still
+need manual testing on a real system.
 
 ## Manual Windows smoke test
 

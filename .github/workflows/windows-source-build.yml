@@ -98,6 +98,8 @@ jobs:
           ./camera_distance_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/fish_effects_test.c -lm -o fish_effects_test.exe
           ./fish_effects_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/fish_model_test.c -lm -o fish_model_test.exe
+          ./fish_model_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/performance_stats_test.c -o performance_stats_test.exe
           ./performance_stats_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/wav_music_test.c -lSDL2_mixer -lSDL2 -o wav_music_test.exe

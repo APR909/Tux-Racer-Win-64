@@ -6,16 +6,6 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
-# The existing fish faces left. A small transparent wedge at the snout is the
-# open-mouth frame, leaving all body pixels and the original sprite untouched.
-fish = Image.open(ROOT/'data/courses/common/herring_standard.rgb').convert('RGBA')
-assert fish.size == (256, 256)
-alpha = fish.getchannel('A')
-draw = ImageDraw.Draw(alpha)
-draw.polygon([(0, 124), (0, 136), (19, 130)], fill=0)
-fish.putalpha(alpha)
-fish.save(ROOT/'data/remaster/herring_open.rgb', format='SGI', compression='raw')
-
 # Soft transparent cloud puffs, no imported art or random game state.
 rng = np.random.default_rng(419)
 y,x = np.mgrid[0:256,0:256]

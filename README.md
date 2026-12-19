@@ -37,9 +37,10 @@ builds do not establish that graphics, audio or gameplay work on every system.
 
 - Animated 3D menu backgrounds and selected-course flyovers, with an option to
   disable the 3D menu. Race selection fades between selected course views.
-- Optional remastered course visuals, weather effects and resampled 1024-pixel
-  skyboxes. The regional backgrounds use synthetic fine texture; scaling does
-  not recover original high-resolution detail. In practice and completed cups,
+- Optional remastered course visuals, weather effects, animated low-poly 3D
+  herring and resampled 1024-pixel skyboxes. The regional backgrounds use
+  synthetic fine texture; scaling does not recover original high-resolution detail.
+  In practice and completed cups,
   use the weather button or **C** to
   cycle Sunny, Cloudy, Night, Rain and Storm. Cup races in progress keep their
   prescribed conditions. Rain and storm are visual only.
