@@ -129,6 +129,25 @@ for prefix in ("sky_forest", "sky_glacier"):
             header = f.read(12)
         if path.stat().st_size != 512 + 1024*1024*3 or struct.unpack(">HBBHHHH", header) != (474, 0, 1, 3, 1024, 1024, 3):
             errors.append(f"Invalid regional sky face {path}")
+# Adjacent side faces sample the same panorama edge. Permit ordinary
+# one-texel sampling differences, but catch broken orientation or seams.
+for prefix in ("sky_forest", "sky_glacier"):
+    edges = {}
+    for face in ("front", "right", "back", "left"):
+        path = data / "courses/bunny_hill/remaster" / f"{prefix}_{face}.rgb"
+        if path.is_file() and path.stat().st_size == 512 + 1024 * 1024 * 3:
+            raw = path.read_bytes()[512:]
+            edges[face] = raw
+    if len(edges) == 4:
+        for a, b in (("front", "right"), ("right", "back"), ("back", "left"), ("left", "front")):
+            diff = 0
+            for channel in range(3):
+                layer = channel * 1024 * 1024
+                for row in range(1024):
+                    diff += abs(edges[a][layer + row * 1024 + 1023] - edges[b][layer + row * 1024])
+            if diff / (1024 * 3) > 5:
+                errors.append(f"Regional sky seam mismatch: {prefix} {a}/{b}")
+
 icon = data / "remaster/weather_icons.rgb"
 if not icon.is_file():
     errors.append("Missing weather selector icons")

@@ -73,8 +73,10 @@ existing 1774x887 mountain panorama by `scripts/build-hd-weather-sky.py`
 (Pillow and NumPy). This is a higher-resolution resampling of the same source,
 not newly painted HD detail. Forest and glacier groups use 1024px faces resampled directly from the original
 AI-generated 1774×887 source panoramas and blended at the horizontal seam.
-This scaling does not add detail absent from the source images; the landscapes
-are shared between maps, not unique to each map.
+The generator adds modest synthetic, material-specific texture and sharpening
+below the horizon before projecting the faces; this is invented detail, not
+recovered high-resolution scenery. Skies stay smooth and the original artwork
+is unchanged. Landscapes are shared between maps, not unique to each map.
 The existing remaster toggles control whether those sky/lighting changes are used. Sunny falls back to the old 512px remaster sky
 if the HD set is incomplete; wet weather keeps the original cloudy sky if its
 HD set is incomplete. Cloudy and Night use their original skies.

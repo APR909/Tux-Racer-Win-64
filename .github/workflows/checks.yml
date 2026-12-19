@@ -5,13 +5,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y tcl
+      - run: sudo apt-get update && sudo apt-get install -y tcl python3-numpy python3-pil
       - run: tclsh tests/course_metadata.tcl
       - run: tclsh tests/bunny_visuals.tcl
       - run: tclsh tests/tux_model.tcl
       - run: tclsh tests/race_music.tcl
       - run: tclsh tests/menu_title.tcl
       - run: python3 tests/check_assets.py
+      - run: /usr/bin/python3 tests/regional_sky_detail.py
       - run: python3 tests/options_font_metrics.py
       - run: python3 tests/race_background_layout.py
       - run: python3 tests/menu_theme_audio.py
