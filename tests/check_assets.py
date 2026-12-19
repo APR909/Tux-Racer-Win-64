@@ -1,7 +1,10 @@
 """Check statically referenced packaged assets; dynamic Tcl paths need runtime testing."""
+from array import array
 from pathlib import Path
+import math
 import re
 import struct
+import sys
 import wave
 
 root = Path(__file__).resolve().parents[1]
@@ -21,10 +24,12 @@ for command, path in startup_assets:
     if not (data / path).is_file():
         errors.append(f"{command}: missing {path}")
 
-# WAV music is uncompressed stereo PCM; originals remain for fallback.
+# Keep each original tracker and its rendered WAV as fallbacks, and ship a
+# compact high-quality OGG master that the game prefers when available.
 for name in ("start1-jt", "options1-jt", "race1-jt", "race2-jt", "wonrace1-jt"):
     wav = data / "music" / (name + ".wav")
     original = data / "music" / (name + ".it")
+    remaster = data / "music" / (name + "-remastered.ogg")
     if not original.is_file():
         errors.append(f"Missing original tracker music: {original}")
     try:
@@ -33,6 +38,17 @@ for name in ("start1-jt", "options1-jt", "race1-jt", "race2-jt", "wonrace1-jt"):
                 errors.append(f"Invalid WAV music format or duration: {wav}")
     except (OSError, EOFError, wave.Error) as exc:
         errors.append(f"Cannot read WAV music {wav}: {exc}")
+    if not remaster.is_file():
+        errors.append(f"Missing original music remaster: {remaster}")
+    else:
+        try:
+            with remaster.open("rb") as f:
+                if f.read(4) != b"OggS":
+                    errors.append(f"Invalid Ogg/Vorbis header: {remaster}")
+            if remaster.stat().st_size >= wav.stat().st_size:
+                errors.append(f"Remastered OGG should be smaller than its WAV fallback: {remaster}")
+        except OSError as exc:
+            errors.append(f"Cannot read remastered music {remaster}: {exc}")
 
 try:
     with wave.open(str(data / "music/start1-revamp.wav"), "rb") as f:
@@ -83,6 +99,45 @@ try:
             errors.append("Invalid fish goal cue format")
 except (OSError, EOFError, wave.Error) as exc:
     errors.append(f"Cannot read fish goal cue: {exc}")
+
+# Snow sliding has a dedicated, seamless procedural loop; the old sound stays
+# available for flying and as the fallback selected by the Tcl setup script.
+snow_slide = data / "sounds/tux_snow_slide.wav"
+try:
+    with wave.open(str(snow_slide), "rb") as slide:
+        params = (slide.getnchannels(), slide.getsampwidth(), slide.getframerate(), slide.getcomptype())
+        frame_count = slide.getnframes()
+        raw = slide.readframes(frame_count)
+    if params != (2, 2, 44100, "NONE") or not 3.5 <= frame_count / 44100 <= 4.5:
+        errors.append(f"Invalid snow-slide WAV format or duration: {snow_slide}")
+    else:
+        samples = array("h")
+        samples.frombytes(raw)
+        if sys.byteorder != "little":
+            samples.byteswap()
+        if samples:
+            peak = max(abs(value) for value in samples) / 32768.0
+            rms = math.sqrt(sum(value * value for value in samples) / len(samples)) / 32768.0
+            if not 0.02 <= rms <= 0.06 or peak > 0.5:
+                errors.append(f"Snow-slide WAV level out of range: RMS {rms:.4f}, peak {peak:.4f}")
+            step_energy = 0
+            step_count = 0
+            for channel in (0, 1):
+                for i in range(channel + 2, len(samples), 2):
+                    delta = samples[i] - samples[i - 2]
+                    step_energy += delta * delta
+                    step_count += 1
+            typical_step = math.sqrt(step_energy / max(step_count, 1))
+            seam_step = math.sqrt(
+                ((samples[0] - samples[-2]) ** 2 +
+                 (samples[1] - samples[-1]) ** 2) / 2
+            )
+            if seam_step > 3.0 * typical_step:
+                errors.append(f"Snow-slide WAV has a loop click: {seam_step:.1f} vs {typical_step:.1f}")
+        else:
+            errors.append(f"Snow-slide WAV contains no samples: {snow_slide}")
+except (OSError, EOFError, wave.Error) as exc:
+    errors.append(f"Cannot read snow-slide WAV: {exc}")
 
 # Optional Arena intro texture is packaged for source builds.
 arena_logo = data / "remaster/arena_logo.rgb"

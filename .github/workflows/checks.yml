@@ -5,11 +5,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y tcl python3-numpy python3-pil
+      - run: sudo apt-get update && sudo apt-get install -y tcl python3-numpy python3-pil ffmpeg
       - run: tclsh tests/course_metadata.tcl
       - run: tclsh tests/bunny_visuals.tcl
       - run: tclsh tests/tux_model.tcl
       - run: tclsh tests/race_music.tcl
+      - run: tclsh tests/snow_sound.tcl
       - run: tclsh tests/menu_title.tcl
       - name: Image allocation and texture size regression tests
         run: |
@@ -21,6 +22,7 @@ jobs:
           cc -std=c99 -Wall -Wextra -Werror engine/tests/fish_model_test.c -lm -o /tmp/fish_model_test
           /tmp/fish_model_test
       - run: python3 tests/check_assets.py
+      - run: python3 scripts/remaster-original-music.py --check
       - run: /usr/bin/python3 tests/regional_sky_detail.py
       - run: python3 tests/options_font_metrics.py
       - run: python3 tests/race_background_layout.py

@@ -118,18 +118,32 @@ other courses, and switching modes; no interactive GL test is performed in CI.
 ### Random original race music
 
 Each new race attempt chooses independently among the two original tracks
-`race1-jt.wav` and `race2-jt.wav` and three new electronic loops
-`race-remix-1.wav` to `race-remix-3.wav`; repeats are possible. All five original tracker music files
-are rendered to 44.1 kHz, 16-bit stereo PCM WAV and retained alongside the WAVs.
-Each track falls back to its `.it` file if its WAV is missing or fails to load;
-rendering may differ subtly from the game's original tracker playback and loop
-boundaries should be checked by listening. Intro, racing, pause and resume should
-keep that attempt's selection. Check multiple attempts in tournament and
+`race1-jt` and `race2-jt` and three new electronic loops (`race-remix-1.wav` to
+`race-remix-3.wav`); repeats are possible. All five original tracker music files
+have high-quality mastered OGG versions. The original `.it` modules and their
+44.1 kHz, 16-bit stereo WAV renders remain unchanged as fallbacks: playback
+tries the mastered OGG, then WAV, then tracker module. The mastering preserves
+composition and arrangement, adds a subtle tonal lift, matches level by game
+context, and keeps true peaks below -2 dBTP. Intro, racing, pause and resume
+should keep that attempt's selection. Check multiple attempts in tournament and
 practice, including disabled intro, pause/resume, mute and volume changes.
 If the selected file cannot load, another available track is used and kept for
 the attempt; if none load or audio is disabled, play remains silent. Selection uses its own PRNG,
-not the random sequence used by the game. CI tests selection, Tcl fallback and SDL_mixer WAV load/play/pause using a
-dummy audio driver, but does not listen to music or exercise a physical device.
+not the random sequence used by the game. CI tests selection, Tcl fallback and
+SDL_mixer OGG/WAV load/play/pause using a dummy audio driver, and does not listen
+to music or exercise a physical device. The test decodes all five original
+remasters as well as the existing WAV music.
+
+### Snow-slide sound
+
+Snow terrain now uses `data/sounds/tux_snow_slide.wav`: a four-second,
+seamless procedural loop blending a soft friction swish with light granular
+crunch, without pitched squeaks. The old `tux_on_snow1.wav` remains the flying
+sound and a fallback if the new loop is missing. Regenerate it with
+`python3 scripts/generate-snow-slide-sound.py` (standard library only). CI
+checks its PCM format, level and loop boundary, tests the Tcl fallback/bindings,
+and loads/plays it through SDL_mixer's dummy driver. A real-device listen is
+still needed to confirm the subjective sound in-game.
 
 ### First-race and menu performance diagnostics
 

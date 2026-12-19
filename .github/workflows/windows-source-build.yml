@@ -172,7 +172,7 @@ jobs:
         shell: pwsh
         run: |
           $package = (Resolve-Path 'engine/build/windows-msys2/package').Path
-          foreach ($required in @('TuxRacerWin.exe', 'runtime/TuxRacerWin.exe', 'COPYING', 'README.txt', 'data/tuxracer_init.tcl', 'data/music/start1-revamp.wav', 'data/courses/bunny_hill/course.tcl')) {
+          foreach ($required in @('TuxRacerWin.exe', 'runtime/TuxRacerWin.exe', 'COPYING', 'README.txt', 'data/tuxracer_init.tcl', 'data/music/start1-revamp.wav', 'data/music/start1-jt-remastered.ogg', 'data/sounds/tux_snow_slide.wav', 'data/courses/bunny_hill/course.tcl')) {
             if (!(Test-Path -LiteralPath (Join-Path $package $required) -PathType Leaf)) { throw "Package missing $required" }
           }
           $files = @(Get-ChildItem -LiteralPath $package -File -Recurse)
