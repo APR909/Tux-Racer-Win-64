@@ -26,7 +26,8 @@ int main(int argc, char **argv)
     if (!is_audio_open()) { fprintf(stderr, "Dummy audio unavailable\n"); return 1; }
     register_sound_tcl_callbacks(g_game.tcl_interp);
     register_sound_data_tcl_callbacks(g_game.tcl_interp);
-    file = fopen("tuxracer_init.tcl", "rb");
+    /* Normalize Windows CRLF before evaluating this raw Tcl script buffer. */
+    file = fopen("tuxracer_init.tcl", "r");
     if (!file) { fprintf(stderr, "Missing startup script\n"); return 1; }
     n = fread(script, 1, sizeof(script)-1, file); fclose(file); script[n] = '\0';
     start = strstr(script, "# Set Up Music");
