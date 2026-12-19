@@ -1,5 +1,9 @@
-TUX RACER - WINDOWS 64-BIT
-==========================
+TUX RACER - ORIGINAL WINDOWS 64-BIT PACKAGE
+===========================================
+
+This text describes the original reference binary package, not the Revamp.
+For the Revamp launcher, requirements and current downloads, see README.md
+and docs\REQUIREMENTS.md in the repository.
 
 GET RACING
 Extract the entire package to a writable folder, such as a folder in Documents.

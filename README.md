@@ -3,11 +3,13 @@
 A portable Windows build of the classic downhill racing game. Steer Tux through
 snow and ice, collect herring, and reach the finish line.
 
-> **Requirements:** Windows 10 or later (64-bit) and a working OpenGL driver.
+> **Windows requirements:** 64-bit Windows 10 or later (including Windows 11),
+> a compatible OpenGL driver, and a writable folder. Hardware minimums have
+> not been measured. See [requirements and compatibility](docs/REQUIREMENTS.md).
 
 ## Download and play the Revamp
 
-1. Open the [Windows source build workflow](../../actions/workflows/windows-source-build.yml),
+1. Open the [Windows source build workflow](https://github.com/APR909/Tux-Racer-Win-64/actions/workflows/windows-source-build.yml),
    select a successful run and download **TuxRacerWin-Revamp-portable** from its artifacts.
 2. Extract the downloaded ZIP **once** into a writable folder, such as Documents.
 3. Double-click the top-level **`TuxRacerWin.exe`** and choose a race.
@@ -25,7 +27,7 @@ below packages that original binary separately.
 ## Linux and macOS builds
 
 Native x86-64 Linux and Intel/Apple Silicon macOS builds are available from the
-[Linux and macOS workflow](../../actions/workflows/unix-source-build.yml).
+[Linux and macOS workflow](https://github.com/APR909/Tux-Racer-Win-64/actions/workflows/unix-source-build.yml).
 They require system dependencies and are not self-contained. See
 [Linux and macOS instructions](docs/UNIX-PORTS.md) for dependencies, executable
 permissions, unsigned-app notes and source builds. These are experimental; CI
@@ -36,7 +38,9 @@ builds do not establish that graphics, audio or gameplay work on every system.
 - Animated 3D menu backgrounds and selected-course flyovers, with an option to
   disable the 3D menu. Race selection fades between selected course views.
 - Optional remastered course visuals, weather effects and resampled 1024-pixel
-  skyboxes. In practice and completed cups, use the weather button or **C** to
+  skyboxes. The regional backgrounds use synthetic fine texture; scaling does
+  not recover original high-resolution detail. In practice and completed cups,
+  use the weather button or **C** to
   cycle Sunny, Cloudy, Night, Rain and Storm. Cup races in progress keep their
   prescribed conditions. Rain and storm are visual only.
 - In-game settings for audio, visuals and effects, plus a relaxed menu theme
@@ -60,13 +64,13 @@ builds do not establish that graphics, audio or gameplay work on every system.
 | Camera: follow / behind / above | 1 / 2 / 3 |
 | Screenshot | = |
 
-These are the shipped default bindings. After first launch, close the game
-before editing `config/options.txt`, and keep a backup.
+These are the shipped default bindings for Windows. After first launch, close
+the game before editing `config/options.txt`, and keep a backup.
 
 ## Saves and settings
 
-The game uses `config/options.txt` for settings and `config/*.sav` for player
-progress next to the executable. Keep the folder writable; do not run directly
+On Windows, the game uses `config/options.txt` for settings and `config/*.sav`
+for player progress next to the launcher. Linux and macOS use `~/.tuxracer/`. Keep the folder writable; do not run directly
 from a ZIP or a protected location such as Program Files. Back up these files
 before replacing or moving your installation. A clean release package starts
 with default settings and no player saves.
