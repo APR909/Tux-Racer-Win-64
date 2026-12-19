@@ -85,6 +85,8 @@ jobs:
           cd engine/build/windows-msys2
           gcc -std=c99 -Wall -Wextra ../../tests/weather_effects_test.c -lm -o weather_effects_test.exe
           ./weather_effects_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/remaster_visual_test.c -lm -o remaster_visual_test.exe
+          ./remaster_visual_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/menu_music_test.c -o menu_music_test.exe
           ./menu_music_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/camera_distance_test.c -lm -o camera_distance_test.exe
@@ -121,7 +123,7 @@ jobs:
           mkdir -p tournament-test/config
           (cd tournament-test && ../tournament_progress_test.exe > progress.log 2>&1) || { rc=$?; echo "::error::Tournament test exit $rc: $(cat tournament-test/progress.log | tr '\r\n' ' ')"; exit "$rc"; }
           cat tournament-test/progress.log
-          ./bunny_runtime_test.exe > bunny-runtime.log 2>&1 || { echo "::error::Bunny runtime: $(grep MARK bunny-runtime.log | tail -n 1 | tr -d '\r\n')"; exit 1; }
+          ./bunny_runtime_test.exe > bunny-runtime.log 2>&1 || { echo "::error::Bunny runtime: $(tail -n 8 bunny-runtime.log | tr '\r\n' ' ')"; exit 1; }
           cat bunny-runtime.log
           mkdir -p options-test/config
           (cd options-test && ../options_config_test.exe defaults && ../options_config_test.exe write && ../options_config_test.exe read)

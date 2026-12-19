@@ -1,7 +1,9 @@
 # Build provenance and release status
 
-This repository is a Windows binary-and-data distribution, not a source tree.
-The README identifies the executable as a tuxracer-modern build, and embedded
+The repository contains both an original Windows binary-and-data distribution
+and a later source-based Revamp under `engine/`. The original executable's
+exact corresponding source has not been established. The original README
+identifies the executable as a tuxracer-modern build, and embedded
 paths mention `tuxracer-modern/src`. The public project is
 <https://github.com/SkepticLLC/tuxracer-modern>; its build notes are at
 <https://github.com/SkepticLLC/tuxracer-modern/blob/main/docs/BUILDING.md>.

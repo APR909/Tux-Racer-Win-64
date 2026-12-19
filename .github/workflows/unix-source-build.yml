@@ -1,0 +1,93 @@
+name: Linux and macOS source builds
+on:
+  push:
+    paths: ['engine/**', 'data/**', 'tests/**', '.github/workflows/unix-source-build.yml']
+  pull_request:
+    paths: ['engine/**', 'data/**', 'tests/**', '.github/workflows/unix-source-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux
+            label: Linux-x86_64
+          - os: macos-15-intel
+            platform: macos
+            label: macOS-Intel
+            package_manager: macports
+          - os: macos-15
+            platform: macos
+            label: macOS-Apple-Silicon
+            package_manager: homebrew
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Linux build dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libsdl2-dev libsdl2-mixer-dev tcl-dev libgl1-mesa-dev libglu1-mesa-dev xvfb xauth
+      - name: Install macOS build dependencies
+        if: matrix.package_manager == 'homebrew'
+        timeout-minutes: 15
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: |
+          brew install ninja sdl2 sdl2_mixer tcl-tk@8
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix tcl-tk@8):$(brew --prefix)" >> "$GITHUB_ENV"
+      - name: Install Intel macOS dependencies with MacPorts
+        if: matrix.package_manager == 'macports'
+        timeout-minutes: 30
+        run: |
+          curl -fL --retry 3 -o /tmp/macports.pkg https://github.com/macports/macports-base/releases/download/v2.12.7/MacPorts-2.12.7-15-Sequoia.pkg
+          sudo installer -pkg /tmp/macports.pkg -target /
+          sudo /opt/local/bin/port -N selfupdate
+          sudo /opt/local/bin/port -N install libsdl2 libsdl2_mixer tcl cmake ninja
+          echo "/opt/local/bin" >> "$GITHUB_PATH"
+          echo "CMAKE_PREFIX_PATH=/opt/local" >> "$GITHUB_ENV"
+      - name: Configure and build
+        run: |
+          set -o pipefail
+          cmake -S engine -B engine/build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DTUXRACER_MODS=OFF -DTUXRACER_BUILD_TESTS=ON -DCMAKE_C_FLAGS='-Wno-error=incompatible-pointer-types' 2>&1 | tee configure.log
+          cmake --build engine/build/native --target tuxracer bunny_runtime_test --parallel 2 2>&1 | tee compile.log
+      - name: Check game assets
+        run: python3 tests/check_assets.py
+      - name: Test package launchers
+        timeout-minutes: 3
+        run: |
+          python3 tests/stage_unix_test.py > stage-test.log 2>&1 || { cat stage-test.log; echo "::error::Stage test: $(tail -n 8 stage-test.log | tr '\r\n' ' ')"; exit 1; }
+          cat stage-test.log
+      - name: Test native decoder
+        timeout-minutes: 4
+        run: python3 tests/run_bunny_ci.py
+      - name: Test remaster logic
+        run: |
+          cc -std=c99 -Wall -Wextra engine/tests/remaster_visual_test.c -lm -o /tmp/remaster_visual_test
+          /tmp/remaster_visual_test
+      - name: Smoke test Linux startup under Xvfb
+        if: matrix.platform == 'linux'
+        run: |
+          set +e
+          cd engine/build/native
+          SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 timeout 25s xvfb-run -a ./tuxracer > smoke.log 2>&1
+          status=$?
+          cat smoke.log
+          if [ "$status" -ne 124 ]; then echo "Game exited unexpectedly: $status"; exit 1; fi
+      - name: Stage native package
+        run: |
+          bash engine/scripts/stage-unix.sh '${{ matrix.platform }}' engine/build/native/tuxracer data package
+          cp COPYING package/COPYING.txt
+          cp docs/UNIX-PORTS.md package/README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TuxRacer-Revamp-${{ matrix.label }}-system-deps
+          path: package/
+          if-no-files-found: error

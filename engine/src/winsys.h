@@ -23,7 +23,7 @@
 #include "tux_types.h"
 
 #if defined( HAVE_SDL )
-#   include <SDL2/SDL.h>
+#   include <SDL.h>
 #elif defined( HAVE_GLUT )
 #   include "GL/glut.h"
 #else

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Run from the package directory, even when launched from another directory.
+set -eu
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+cd "$here"
+exec "$here/tuxracer" "$@"

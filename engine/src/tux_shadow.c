@@ -23,6 +23,9 @@
 #include "hier.h"
 #include "phys_sim.h"
 #include "textures.h"
+#include "multiplayer.h"
+#include "course_remaster.h"
+#include "remaster_visual_logic.h"
 
 #define SHADOW_HEIGHT 0.1
 
@@ -39,6 +42,30 @@ static colour_t shadow_colour = { 0.0, 0.0, 0.0, 0.3 };
 static colour_t shadow_colour = { 0.0, 0.0, 0.0, 0.1 };
 
 #endif /* USE_STENCIL_BUFFER */
+
+static void draw_soft_contact_shadow(void)
+{
+    player_data_t *player = get_player_data(local_player());
+    double ground = find_y_coord(player->pos.x, player->pos.z);
+    double opacity = remaster_shadow_opacity(player->pos.y - ground);
+    int i;
+    if (opacity <= 0) return;
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT | GL_LIGHTING_BIT);
+    glDisable(GL_TEXTURE_2D); glDisable(GL_LIGHTING); glDisable(GL_CULL_FACE);
+    glDisable(GL_STENCIL_TEST); glEnable(GL_BLEND); glEnable(GL_DEPTH_TEST);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE); glDepthFunc(GL_LEQUAL);
+    glBegin(GL_TRIANGLE_FAN);
+    glColor4f(.08f, .12f, .18f, (GLfloat)opacity);
+    glVertex3f((GLfloat)player->pos.x, (GLfloat)(ground + .12), (GLfloat)player->pos.z);
+    glColor4f(.08f, .12f, .18f, 0);
+    for (i=0; i<=24; ++i) {
+        double angle = i * 2.0 * M_PI / 24.0;
+        double x = player->pos.x + cos(angle) * .85;
+        double z = player->pos.z + sin(angle) * 1.1;
+        glVertex3f((GLfloat)x, (GLfloat)(find_y_coord(x, z) + .12), (GLfloat)z);
+    }
+    glEnd(); glPopAttrib();
+}
 
 void draw_tux_shadow()
 {
@@ -63,6 +90,9 @@ void draw_tux_shadow()
     } 
 
     traverse_dag_for_shadow( tux_root_node, model_matrix );
+    if (getparam_realistic_models() && remaster_course_enabled(g_game.race.course,
+        getparam_bunny_hill_remaster(), getparam_other_courses_remaster()))
+        draw_soft_contact_shadow();
 }
 
 void traverse_dag_for_shadow( scene_node_t *node, matrixgl_t model_matrix )

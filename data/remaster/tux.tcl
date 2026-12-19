@@ -13,10 +13,10 @@ tux_root_node $root
 #
 
 tux_material white_penguin \
-            {0.66 0.66 0.64 } {0.10 0.10 0.10} 24.0
-tux_material black_penguin {0.075 0.085 0.095} {0.16 0.16 0.16} 28.0
+            {0.70 0.71 0.70 } {0.12 0.13 0.14} 26.0
+tux_material black_penguin {0.075 0.085 0.105} {0.20 0.21 0.23} 32.0
 tux_material beak_colour \
-            {0.57 0.32 0.08} {0.14 0.14 0.14} 12
+            {0.60 0.34 0.09} {0.16 0.15 0.13} 18
 tux_material nostril_colour \
             {0.48039 0.318627 0.033725} {0.0 0.0 0.0} 1
 tux_material iris_colour {0.01 0.01 0.01} {0.4 0.4 0.4} 90.0

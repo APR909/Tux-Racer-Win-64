@@ -37,6 +37,8 @@
 #include "screenshot.h"
 #include "fog.h"
 #include "snowfall.h"
+#include "ui_mgr.h"
+#include "remaster_visual_logic.h"
 #include "viewfrustum.h"
 #include "track_marks.h"
 #include "hud.h"
@@ -419,6 +421,9 @@ void racing_loop( scalar_t time_step )
 
     draw_tux();
     draw_tux_shadow();
+    if (getparam_draw_particles() && remaster_course_enabled(g_game.race.course,
+        getparam_bunny_hill_remaster(), getparam_other_courses_remaster()))
+        draw_remaster_spray(plyr, g_game.time);
 
     if (g_game.race.conditions == RACE_CONDITIONS_RAIN ||
         g_game.race.conditions == RACE_CONDITIONS_STORM) {
@@ -428,6 +433,20 @@ void racing_loop( scalar_t time_step )
         draw_bunny_snowfall(plyr, g_game.time);
     }
 
+    if (g_game.race.conditions == RACE_CONDITIONS_STORM && getparam_draw_particles() &&
+        remaster_course_enabled(g_game.race.course, getparam_bunny_hill_remaster(), getparam_other_courses_remaster())) {
+        double flash = remaster_lightning(g_game.time);
+        if (flash > 0) {
+            set_gl_options(GUI); ui_setup_display();
+            glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_COLOR_BUFFER_BIT);
+            glDisable(GL_TEXTURE_2D); glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glColor4f(.8f, .88f, 1.0f, (GLfloat)flash);
+            glBegin(GL_QUADS); glVertex2f(0,0); glVertex2f(width,0);
+            glVertex2f(width,height); glVertex2f(0,height); glEnd();
+            glPopAttrib();
+        }
+    }
     draw_hud( plyr );
 
     reshape( width, height );
