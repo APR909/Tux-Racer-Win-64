@@ -132,6 +132,14 @@ static void discover_data_dir( const char *argv0 )
         if ( snprintf( executable, sizeof(executable), "%s", argv0 )
              < (int)sizeof(executable) ) {
             slash = strrchr( executable, '/' );
+#ifdef WIN32
+            {
+                char *backslash = strrchr( executable, '\\' );
+                if ( backslash != NULL && (slash == NULL || backslash > slash) ) {
+                    slash = backslash;
+                }
+            }
+#endif
             if ( slash != NULL ) {
                 *slash = '\0';
                 if ( snprintf( candidate, sizeof(candidate), "%s/data", executable )

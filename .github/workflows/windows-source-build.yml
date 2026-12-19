@@ -185,7 +185,7 @@ jobs:
           name: TuxRacerWin-Revamp-portable
           path: engine/build/windows-msys2/package/
           if-no-files-found: error
-          compression-level: 6
+          compression-level: 9
       - name: Upload comparison build and evidence
         uses: actions/upload-artifact@v4
         with:
