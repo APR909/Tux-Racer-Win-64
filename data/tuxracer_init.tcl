@@ -27,12 +27,12 @@ source courses/course_idx.tcl
 # Set Up Music
 #
 
-# Prefer the rendered WAV and retain the original tracker file as fallback.
-# The callbacks return a Tcl boolean; guard errors so a failed WAV never
-# prevents the rest of the game from starting.
+# Prefer the faithful mastered OGG, then the rendered WAV, then the original
+# tracker module. A decoder or file error must never prevent the game starting.
 proc load_music_with_tracker_fallback {name basename} {
-    foreach extension {wav it} {
-        set path "music/${basename}.${extension}"
+    foreach path [list "music/${basename}-remastered.ogg" \
+                       "music/${basename}.wav" \
+                       "music/${basename}.it"] {
         if {![file isfile $path]} { continue }
         if {![catch {tux_load_music $name $path} loaded] && $loaded} {
             return 1
@@ -113,10 +113,15 @@ if {[file isfile sounds/fish_goal.wav] && [tux_load_sound fish_goal_sound sounds
     tux_bind_sounds fish_goal fish_goal_sound
 }
 
-# Snow Sliding
-if { [tux_load_sound snow_sound sounds/tux_on_snow1.wav] } {
+# Snow sliding: a soft, granular powder-swish loop. Retain the original
+# sound as a fallback and keep its airy character for flying.
+if {[tux_load_sound snow_sound sounds/tux_snow_slide.wav]} {
     tux_bind_sounds snow_sound snow_sound
-    tux_bind_sounds flying_sound snow_sound
+} elseif {[tux_load_sound snow_sound sounds/tux_on_snow1.wav]} {
+    tux_bind_sounds snow_sound snow_sound
+}
+if {[tux_load_sound flying_sound sounds/tux_on_snow1.wav]} {
+    tux_bind_sounds flying_sound flying_sound
 }
 
 # Rock Sliding
@@ -238,7 +243,7 @@ if {[file isfile remaster/arena_logo.rgb]} {
 }
 
 # Optional visual-only sprites; missing files leave the original visuals intact.
-foreach {name path} {herring_open remaster/herring_open.rgb cloud_puff remaster/cloud_puff.rgb weather_extra remaster/weather_icons.rgb} {
+foreach {name path} {cloud_puff remaster/cloud_puff.rgb weather_extra remaster/weather_icons.rgb} {
     if {[file isfile $path] && ![catch {tux_load_texture $name $path 0}]} {
         tux_bind_texture $name $name
     }

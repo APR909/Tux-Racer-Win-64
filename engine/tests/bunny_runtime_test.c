@@ -50,7 +50,7 @@ int main(int argc, char **argv)
     ip = Tcl_CreateInterp();
     g_game.tcl_interp = ip;
     {
-        IMAGE *fish = ImageLoad("data/remaster/herring_open.rgb");
+        IMAGE *fish = ImageLoad("data/courses/common/herring_standard.rgb");
         IMAGE *cloud = ImageLoad("data/remaster/cloud_puff.rgb");
         if (!fish || !cloud || fish->sizeX != 256 || fish->sizeY != 256 || fish->sizeZ != 4 ||
             cloud->sizeX != 256 || cloud->sizeY != 256 || cloud->sizeZ != 4) {
@@ -147,6 +147,14 @@ int main(int argc, char **argv)
     if (Tcl_Eval(ip, "tux_course_dim 90 480 55 470; tux_angle 25; "
                      "tux_elev_scale 7; tux_elev elev.rgb; tux_terrain terrain.rgb") != TCL_OK) {
         fprintf(stderr, "Course maps failed: %s\n", Tcl_GetStringResult(ip)); return 1;
+    }
+    /* A mismatched terrain bitmap is a recoverable course error; exercise the
+       rejection path after a valid map load so image cleanup is covered. */
+    if (Tcl_Eval(ip, "tux_terrain ../common/snow.rgb") != TCL_ERROR ||
+        strstr(Tcl_GetStringResult(ip), "same dimensions") == NULL) {
+        fprintf(stderr, "Mismatched terrain image was not rejected cleanly: %s\n",
+                Tcl_GetStringResult(ip));
+        return 1;
     }
     {
         int nx, ny, variant, step;

@@ -83,6 +83,11 @@ jobs:
         run: |
           set -euo pipefail
           cd engine/build/windows-msys2
+          gcc -std=c99 -Wall -Wextra ../../tests/image_memory_test.c -o image_memory_test.exe
+          ./image_memory_test.exe --selftest
+          find data -type f -name '*.rgb' -print0 | xargs -0 ./image_memory_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/texture_scale_test.c -o texture_scale_test.exe
+          ./texture_scale_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/weather_effects_test.c -lm -o weather_effects_test.exe
           ./weather_effects_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/remaster_visual_test.c -lm -o remaster_visual_test.exe
@@ -93,10 +98,19 @@ jobs:
           ./camera_distance_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/fish_effects_test.c -lm -o fish_effects_test.exe
           ./fish_effects_test.exe
+          gcc -std=c99 -Wall -Wextra ../../tests/fish_model_test.c -lm -o fish_model_test.exe
+          ./fish_model_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/performance_stats_test.c -o performance_stats_test.exe
           ./performance_stats_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/wav_music_test.c -lSDL2_mixer -lSDL2 -o wav_music_test.exe
-          ./wav_music_test.exe
+          if ./wav_music_test.exe > wav_music_test.log 2>&1; then
+            cat wav_music_test.log
+          else
+            rc=$?
+            echo "::error::SDL_mixer music/sound test exit $rc: $(tail -n 10 wav_music_test.log | tr '\r\n' ' ')"
+            cat wav_music_test.log
+            exit "$rc"
+          fi
           gcc -std=c99 -Wall -Wextra ../../tests/arena_intro_test.c -o arena_intro_test.exe
           ./arena_intro_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/menu_title_test.c -lm -o menu_title_test.exe
@@ -117,7 +131,14 @@ jobs:
           ./race_layout_test.exe
           gcc -std=c99 -Wall -Wextra ../../tests/bunny_effects_test.c -lm -o bunny_effects_test.exe
           ./bunny_effects_test.exe
-          (cd ../../data && ../build/windows-msys2/menu_audio_integration_test.exe)
+          if (cd ../../data && ../build/windows-msys2/menu_audio_integration_test.exe) > menu_audio_integration_test.log 2>&1; then
+            cat menu_audio_integration_test.log
+          else
+            rc=$?
+            echo "::error::Startup audio integration test exit $rc: $(tail -n 10 menu_audio_integration_test.log | tr '\r\n' ' ')"
+            cat menu_audio_integration_test.log
+            exit "$rc"
+          fi
           ./menu_background_state_test.exe
           ./race_score_test.exe
           mkdir -p tournament-test/config
@@ -165,7 +186,7 @@ jobs:
         shell: pwsh
         run: |
           $package = (Resolve-Path 'engine/build/windows-msys2/package').Path
-          foreach ($required in @('TuxRacerWin.exe', 'runtime/TuxRacerWin.exe', 'COPYING', 'README.txt', 'data/tuxracer_init.tcl', 'data/music/start1-revamp.wav', 'data/courses/bunny_hill/course.tcl')) {
+          foreach ($required in @('TuxRacerWin.exe', 'runtime/TuxRacerWin.exe', 'COPYING', 'README.txt', 'data/tuxracer_init.tcl', 'data/music/start1-revamp.wav', 'data/music/start1-jt-remastered.ogg', 'data/sounds/tux_snow_slide.wav', 'data/courses/bunny_hill/course.tcl')) {
             if (!(Test-Path -LiteralPath (Join-Path $package $required) -PathType Leaf)) { throw "Package missing $required" }
           }
           $files = @(Get-ChildItem -LiteralPath $package -File -Recurse)
@@ -178,7 +199,7 @@ jobs:
           name: TuxRacerWin-Revamp-portable
           path: engine/build/windows-msys2/package/
           if-no-files-found: error
-          compression-level: 6
+          compression-level: 9
       - name: Upload comparison build and evidence
         uses: actions/upload-artifact@v4
         with:

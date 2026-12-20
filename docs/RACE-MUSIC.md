@@ -21,8 +21,29 @@ NumPy required). Output may vary slightly with NumPy/platform versions.
 
 CI tests selection, missing files, Tcl bindings and SDL_mixer load/play/pause
 with a dummy driver. Listen in Windows to check style, loudness relative to the
-original tracks, audible loop seams and pause/resume behavior. The original
-tracks and their tracker-format fallbacks remain unchanged.
+original tracks, audible loop seams and pause/resume behavior. The five original
+Joseph Toscano tracker modules and their rendered WAVs are preserved; playback
+falls back to WAV and then tracker if a remastered OGG cannot be decoded.
+
+## Original music remasters
+
+All five original themes now have a faithful mastered OGG rendition:
+`start1-jt`, `options1-jt`, `race1-jt`, `race2-jt` and `wonrace1-jt`. The
+arrangements, melodies and tracker sources are unchanged. A gentle 28 Hz rumble
+cut and subtle low/presence lift are followed by context-aware loudness matching
+and a -2 dBTP ceiling, with no heavy compression. The masters use high-quality
+Vorbis encoding and are preferred at startup; playback falls back to the original
+PCM WAV and then the original `.it` module.
+
+Regenerate the OGG files with `python scripts/remaster-original-music.py`; this
+requires FFmpeg built with `libvorbis` (or `imageio-ffmpeg`). The master levels
+keep Options quieter, bring both race tracks close to the new race loops, and
+match the original start/win themes to their menu/result contexts. CI checks
+the OGG headers, decodes every master and verifies its loudness and true-peak
+targets; the Windows SDL_mixer dummy-driver test loads, plays and pauses all
+five masters. A real-device Windows listen is still needed to judge tonal lift
+and transitions. The original `.it` modules and PCM `.wav` renders remain
+unchanged in the package as fallbacks.
 
 ## Relaxed menu theme
 

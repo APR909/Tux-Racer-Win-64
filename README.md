@@ -37,9 +37,10 @@ builds do not establish that graphics, audio or gameplay work on every system.
 
 - Animated 3D menu backgrounds and selected-course flyovers, with an option to
   disable the 3D menu. Race selection fades between selected course views.
-- Optional remastered course visuals, weather effects and resampled 1024-pixel
-  skyboxes. The regional backgrounds use synthetic fine texture; scaling does
-  not recover original high-resolution detail. In practice and completed cups,
+- Optional remastered course visuals, weather effects, animated low-poly 3D
+  herring and resampled 1024-pixel skyboxes. The regional backgrounds use
+  synthetic fine texture; scaling does not recover original high-resolution detail.
+  In practice and completed cups,
   use the weather button or **C** to
   cycle Sunny, Cloudy, Night, Rain and Storm. Cup races in progress keep their
   prescribed conditions. Rain and storm are visual only.
@@ -120,6 +121,16 @@ not local settings or saves. This packages the existing binary; it does not
 rebuild it. See [build provenance](docs/BUILDING.md) and the
 [third-party inventory](docs/THIRD_PARTY.md) for unresolved source and license
 questions.
+
+## Browser recreation and GitHub Pages
+
+A separate static, visual recreation inspired by the Tux Racer 0.61 browser
+page lives in [`site/`](site/). It is not the original web port or game engine;
+the small canvas demo does not reproduce the original physics. The
+[Pages workflow](.github/workflows/deploy-pages.yml) deploys it on pushes to
+`main`. Before the first deploy, set **Settings → Pages → Source** to
+**GitHub Actions**. See [`site/README.md`](site/README.md) for local preview and
+scope details.
 
 ## Credits and license
 

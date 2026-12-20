@@ -1,5 +1,4 @@
 #include "course_remaster.h"
-#include "fish_effects_logic.h"
 /* 
  * Tux Racer 
  * Copyright (C) 1999-2001 Jasmin F. Patry
@@ -23,6 +22,7 @@
 #include "tuxracer.h"
 #include "course_load.h"
 #include "course_render.h"
+#include "fish_model.h"
 #include "textures.h"
 #include "phys_sim.h"
 #include "hier_util.h"
@@ -611,16 +611,15 @@ void draw_trees()
 	    itemRadius = itemLocs[i].diam/2.;
 	    itemHeight = itemLocs[i].height;
 
-            /* The herring is an existing flat sprite: rotate it visually and
-             * alternate a second mouth frame; collision data is untouched. */
-            if (getparam_realistic_models() && item_name && strcmp(item_name, "herring") == 0) {
-                GLuint fish_frame = texture_id;
-                if (fish_mouth_open(g_game.secs_since_start, (unsigned)i)) {
-                    GLuint opened;
-                    if (get_texture_binding("herring_open", &opened)) fish_frame = opened;
-                }
-                glBindTexture(GL_TEXTURE_2D, fish_frame);
-                glRotatef((GLfloat)fish_spin_angle(g_game.secs_since_start, (unsigned)i), 0, 1, 0);
+            /* Realistic Models replaces the collectible billboard with a
+             * low-poly 3D fish. Its item position and collision stay unchanged. */
+            if (getparam_realistic_models() && item_name &&
+                strcmp(item_name, "herring") == 0 && itemRadius > 0.0 &&
+                itemHeight > 0.0) {
+                draw_herring_model(itemRadius * 2.0, itemHeight,
+                                   g_game.secs_since_start, (unsigned)i);
+                glPopMatrix();
+                continue;
             }
 
 	    if ( item_types[item_type].use_normal ) {

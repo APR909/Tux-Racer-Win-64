@@ -131,4 +131,19 @@ if(TUXRACER_BUILD_TESTS)
             target_link_libraries(${test_target} PRIVATE m)
         endif()
     endforeach()
+
+    # This test needs Mesa plus Xvfb, available in the Linux CI runner. It
+    # draws the production fish_model.c into an SDL OpenGL compatibility
+    # context without launching a race or depending on game state.
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(fish_model_gl_test tests/fish_model_gl_test.c src/fish_model.c)
+        target_compile_definitions(fish_model_gl_test PRIVATE HAVE_CONFIG_H=1)
+        target_include_directories(fish_model_gl_test PRIVATE
+            ${CMAKE_CURRENT_BINARY_DIR}/generated ${TCL_INCLUDE_PATH} src)
+        target_link_libraries(fish_model_gl_test PRIVATE SDL2::SDL2 OpenGL::GL OpenGL::GLU m)
+        if(TUXRACER_WARNINGS)
+            target_compile_options(fish_model_gl_test PRIVATE
+                -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
+        endif()
+    endif()
 endif()

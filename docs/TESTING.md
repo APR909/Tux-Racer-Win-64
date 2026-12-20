@@ -7,7 +7,22 @@ package. The asset check covers literal startup loads and course maps, not
 dynamic Tcl paths. The latter verifies expected files, a 64-bit
 PE header and absence of saves; it does not launch the game or validate every
 asset and DLL dependency. The Tcl test checks bundled contributed-course
-metadata, invalid inputs, no command substitution and file-handle closure.
+metadata, invalid inputs, no command substitution and file-handle closure. The
+Linux checks and Windows source-build workflows also compile headless C
+regressions for SGI decoding (valid 1–4 channel images, malformed/truncated
+headers and RLE rows, and five repeated loads of every checked-in `.rgb` asset)
+and texture-limit dimensions, and the low-poly herring profile, normals and
+animation bounds. The Windows source-build runtime test also checks that
+mismatched course terrain images fail cleanly.
+
+On Linux, the source-build workflow compiles `fish_model_gl_test` and runs it
+with Mesa's software renderer under Xvfb. It opens an SDL OpenGL 2.1 context,
+calls the production fish renderer, checks the GL error state, rendered pixel
+coverage, matrix/attribute stack balance and restoration of touched GL state,
+and uploads a 640x480 PPM preview as the `fish-model-mesa-preview` artifact.
+This verifies an isolated render, not the fish's in-race visibility, final
+appearance on hardware drivers, input/gameplay, or physical audio; those still
+need manual testing on a real system.
 
 ## Manual Windows smoke test
 
@@ -103,18 +118,32 @@ other courses, and switching modes; no interactive GL test is performed in CI.
 ### Random original race music
 
 Each new race attempt chooses independently among the two original tracks
-`race1-jt.wav` and `race2-jt.wav` and three new electronic loops
-`race-remix-1.wav` to `race-remix-3.wav`; repeats are possible. All five original tracker music files
-are rendered to 44.1 kHz, 16-bit stereo PCM WAV and retained alongside the WAVs.
-Each track falls back to its `.it` file if its WAV is missing or fails to load;
-rendering may differ subtly from the game's original tracker playback and loop
-boundaries should be checked by listening. Intro, racing, pause and resume should
-keep that attempt's selection. Check multiple attempts in tournament and
+`race1-jt` and `race2-jt` and three new electronic loops (`race-remix-1.wav` to
+`race-remix-3.wav`); repeats are possible. All five original tracker music files
+have high-quality mastered OGG versions. The original `.it` modules and their
+44.1 kHz, 16-bit stereo WAV renders remain unchanged as fallbacks: playback
+tries the mastered OGG, then WAV, then tracker module. The mastering preserves
+composition and arrangement, adds a subtle tonal lift, matches level by game
+context, and keeps true peaks below -2 dBTP. Intro, racing, pause and resume
+should keep that attempt's selection. Check multiple attempts in tournament and
 practice, including disabled intro, pause/resume, mute and volume changes.
 If the selected file cannot load, another available track is used and kept for
 the attempt; if none load or audio is disabled, play remains silent. Selection uses its own PRNG,
-not the random sequence used by the game. CI tests selection, Tcl fallback and SDL_mixer WAV load/play/pause using a
-dummy audio driver, but does not listen to music or exercise a physical device.
+not the random sequence used by the game. CI tests selection, Tcl fallback and
+SDL_mixer OGG/WAV load/play/pause using a dummy audio driver, and does not listen
+to music or exercise a physical device. The test decodes all five original
+remasters as well as the existing WAV music.
+
+### Snow-slide sound
+
+Snow terrain now uses `data/sounds/tux_snow_slide.wav`: a four-second,
+seamless procedural loop blending a soft friction swish with light granular
+crunch, without pitched squeaks. The old `tux_on_snow1.wav` remains the flying
+sound and a fallback if the new loop is missing. Regenerate it with
+`python3 scripts/generate-snow-slide-sound.py` (standard library only). CI
+checks its PCM format, level and loop boundary, tests the Tcl fallback/bindings,
+and loads/plays it through SDL_mixer's dummy driver. A real-device listen is
+still needed to confirm the subjective sound in-game.
 
 ### First-race and menu performance diagnostics
 

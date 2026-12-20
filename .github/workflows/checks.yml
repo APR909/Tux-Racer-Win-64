@@ -5,13 +5,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y tcl python3-numpy python3-pil
+      - run: sudo apt-get update && sudo apt-get install -y tcl python3-numpy python3-pil ffmpeg
       - run: tclsh tests/course_metadata.tcl
       - run: tclsh tests/bunny_visuals.tcl
       - run: tclsh tests/tux_model.tcl
       - run: tclsh tests/race_music.tcl
+      - run: tclsh tests/snow_sound.tcl
       - run: tclsh tests/menu_title.tcl
+      - name: Image allocation and texture size regression tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror engine/tests/image_memory_test.c -o /tmp/image_memory_test
+          /tmp/image_memory_test --selftest
+          find data -type f -name '*.rgb' -print0 | xargs -0 /tmp/image_memory_test
+          cc -std=c99 -Wall -Wextra -Werror engine/tests/texture_scale_test.c -o /tmp/texture_scale_test
+          /tmp/texture_scale_test
+          cc -std=c99 -Wall -Wextra -Werror engine/tests/fish_model_test.c -lm -o /tmp/fish_model_test
+          /tmp/fish_model_test
       - run: python3 tests/check_assets.py
+      - run: python3 scripts/remaster-original-music.py --check
       - run: /usr/bin/python3 tests/regional_sky_detail.py
       - run: python3 tests/options_font_metrics.py
       - run: python3 tests/race_background_layout.py
@@ -28,3 +39,11 @@ jobs:
           ./scripts/package.ps1 -Destination "$env:RUNNER_TEMP/Tux Racer package"
           ./scripts/check-package.ps1 -Package "$env:RUNNER_TEMP/Tux Racer package"
           ./tests/package-state.ps1
+  static-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check page JavaScript syntax
+        run: node --check site/app.js
+      - name: Check static assets and script references
+        run: python3 tests/check_site.py

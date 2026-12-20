@@ -1,13 +1,12 @@
 # Building Tux Racer Modern for Windows
 
-Status: **working, 64-bit.** Cross-compiled from Linux with llvm-mingw, then
-**played natively on Windows 11 x64** (no Wine or compatibility layer). Before
-that, intro, menus, event/cup selection, course previews, a full race on *Bunny
-Hill* and portable option saving were exercised under Wine.
+Status: **64-bit Windows cross-build and package staging verified.** The current
+revision has not been launched or played in this environment; Windows and Wine
+runtime checks remain outstanding. The native Windows and Wine reports in the
+historical section below refer to earlier builds and do not verify this revision.
 
 The game is a plain Win32/OpenGL (Win32 + GLU) program, so no MSVC-specific code
-is needed. Only two source-level problems had to be fixed for Windows; both are
-described in [Port changes](#port-changes).
+is needed. Windows-specific port fixes are summarized in [Port changes](#port-changes).
 
 ---
 
@@ -113,18 +112,22 @@ compiler reported:
 4. **`src/os_util.c`** – `DWORD` values (Windows version/build numbers) were
    printed with `%d`; they are now printed with `%lu` and cast to
    `unsigned long`.
+5. **`src/main.c`** – Windows data-directory discovery now recognizes `\` in
+   `argv[0]` as a path separator. This lets a direct launch find data beside the
+   executable when the working directory differs. The portable launcher instead
+   starts the game from the package root, where `data/` is located.
 
 ## Runtime notes
 
-* Options are written to `config/options.txt` next to the executable
-  (`CONFIG_DIR`/`CONFIG_FILE` in `game_config.c`), so the game folder is fully
-  portable — copy it to a USB stick, a different drive, anywhere.
-* `data_dir` defaults to the relative path `data`, resolved against the
-  executable's directory by `discover_data_dir()` in `src/main.c`.
-* Audio: if SDL_mixer cannot open a device the game only prints a warning and
-  keeps running (verified).
-* Wine testing: the build runs under Wine 12 with the host's OpenGL
-  (llvmpipe/Mesa) — no Windows-specific workarounds were needed.
+* Options are written to `config/options.txt` relative to the working directory.
+  The portable launcher uses the package root as the game's working directory,
+  so settings and saves stay beside the launcher.
+* Windows defaults `data_dir` to `.`. Startup probes `data/` in the working
+  directory and beside `argv[0]`; in the portable package the launcher's working
+  directory makes the root-level `data/` discoverable.
+* The current package's menu, rendering, audio and gameplay behavior still need
+  an interactive Windows smoke test. See `docs/TESTING.md`; historical upstream
+  reports below are not evidence for this revision.
 
 ## Historical upstream verification
 
