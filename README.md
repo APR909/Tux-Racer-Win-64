@@ -122,6 +122,16 @@ rebuild it. See [build provenance](docs/BUILDING.md) and the
 [third-party inventory](docs/THIRD_PARTY.md) for unresolved source and license
 questions.
 
+## Browser recreation and GitHub Pages
+
+A separate static, visual recreation inspired by the Tux Racer 0.61 browser
+page lives in [`site/`](site/). It is not the original web port or game engine;
+the small canvas demo does not reproduce the original physics. The
+[Pages workflow](.github/workflows/deploy-pages.yml) deploys it on pushes to
+`main`. Before the first deploy, set **Settings → Pages → Source** to
+**GitHub Actions**. See [`site/README.md`](site/README.md) for local preview and
+scope details.
+
 ## Credits and license
 
 Tux Racer © 1999–2001 Jasmin F. Patry and the Tux Racer team. This build

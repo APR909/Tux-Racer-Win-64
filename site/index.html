@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07182d">
+  <meta name="description" content="A small, fan-made browser recreation inspired by the classic Tux Racer 0.61 experience.">
+  <title>Tux Racer 0.61 — Browser Recreation</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="game-shell" id="game-shell" data-mode="menu">
+    <canvas class="race-scene" id="race-scene" aria-label="Illustrated snowy downhill course with Tux"></canvas>
+    <div class="scene-vignette" aria-hidden="true"></div>
+    <div class="scene-grain" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Tux Racer browser recreation home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" role="presentation">
+            <path d="M24 3.5c-8.7 0-15 7.3-15 17.4 0 11.4 6.2 20.9 15 20.9s15-9.5 15-20.9C39 10.8 32.7 3.5 24 3.5Z" fill="#101b2b"/>
+            <path d="M13.1 21.2c1.1-3.2 4.5-5.3 10.9-5.3s9.8 2.1 10.9 5.3c-1 8.6-4.7 14.7-10.9 14.7s-9.9-6.1-10.9-14.7Z" fill="#f4fbff"/>
+            <circle cx="19" cy="12.8" r="1.9" fill="#f4fbff"/><circle cx="29" cy="12.8" r="1.9" fill="#f4fbff"/>
+            <circle cx="19.4" cy="12.8" r=".8" fill="#132036"/><circle cx="28.6" cy="12.8" r=".8" fill="#132036"/>
+            <path d="m20.2 16.1 3.8-1 3.8 1-3.8 2.4-3.8-2.4Z" fill="#ffad46"/>
+            <path d="m13 40 5.5-1.7 3.2 1.8-4.5 3.2-4.2-1.2Zm22 0-5.5-1.7-3.2 1.8 4.5 3.2 4.2-1.2Z" fill="#ffad46"/>
+          </svg>
+        </span>
+        <span class="brand-copy"><strong>TUX RACER</strong><small>CLASSIC · 0.61</small></span>
+      </a>
+
+      <div class="course-chip" aria-label="Selected course: Bunny Hill">
+        <span class="chip-index">01</span>
+        <span class="chip-copy"><small>SELECTED COURSE</small><strong>BUNNY HILL</strong></span>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-button" id="help-button" type="button" aria-label="How to play" title="How to play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.8 9.2a2.35 2.35 0 1 1 3.9 1.77c-1.05.91-1.7 1.32-1.7 2.68M12 17.1h.01"/></svg>
+        </button>
+        <button class="icon-button" id="fullscreen-button" type="button" aria-label="Enter fullscreen" title="Fullscreen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4H4v4.5M15.5 4H20v4.5M20 15.5V20h-4.5M4 15.5V20h4.5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="race-hud" id="race-hud" aria-label="Race statistics" aria-live="polite">
+      <div class="hud-stat"><span class="hud-label">TIME</span><strong id="time-value">00:00</strong></div>
+      <div class="hud-divider" aria-hidden="true"></div>
+      <div class="hud-stat herring-stat"><span class="hud-label">HERRING</span><span class="herring-symbol" aria-hidden="true">✦</span><strong id="herring-value">000</strong></div>
+      <div class="hud-divider" aria-hidden="true"></div>
+      <div class="hud-stat"><span class="hud-label">BEST</span><strong id="best-value">—</strong></div>
+    </section>
+
+    <div class="status-pill" id="status-pill"><span class="status-dot"></span><span id="status-text">READY TO RACE</span></div>
+
+    <section class="menu-screen" id="menu-screen" aria-labelledby="game-title">
+      <div class="menu-content">
+        <p class="eyebrow"><span class="eyebrow-line"></span> THE CLASSIC DOWNHILL RUSH</p>
+        <h1 id="game-title">Tux<br><em>Racer</em><sup>0.61</sup></h1>
+        <p class="intro-copy">One penguin. One mountain.<br>Find the fast line and chase the finish.</p>
+        <div class="menu-buttons">
+          <button class="button button-primary" id="start-button" type="button">
+            <span>START A RACE</span>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5"/></svg>
+          </button>
+          <button class="button button-secondary" id="menu-help-button" type="button"><span class="button-help-mark">?</span> HOW TO PLAY</button>
+        </div>
+        <p class="menu-hint"><kbd>ENTER</kbd> OR <kbd>SPACE</kbd> TO START</p>
+      </div>
+
+      <aside class="course-card" aria-label="Course details">
+        <div class="course-art">
+          <img src="assets/bunny-hill-preview.png" alt="Small original-game preview of Tux racing down Bunny Hill" width="128" height="128">
+          <span class="course-art-tag">PRACTICE RUN</span>
+          <span class="course-number">01</span>
+        </div>
+        <div class="course-details">
+          <div class="course-heading"><div><span class="meta-label">YOUR NEXT RUN</span><h2>Bunny Hill</h2></div><span class="difficulty">NOVICE</span></div>
+          <p>A gentle first slope, with room to learn the turns.</p>
+          <div class="course-meta"><span><i class="meta-icon mountain-icon" aria-hidden="true">⌁</i> ALPINE</span><span><i class="meta-icon" aria-hidden="true">◷</i> 01:00</span><span><i class="meta-icon" aria-hidden="true">✦</i> HERRING</span></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="pause-screen overlay-card" id="pause-screen" hidden aria-labelledby="pause-title">
+      <div class="overlay-icon pause-symbol" aria-hidden="true">Ⅱ</div>
+      <p class="eyebrow">TAKE A BREATHER</p>
+      <h2 id="pause-title">Race paused</h2>
+      <p>Your run is waiting right where you left it.</p>
+      <div class="overlay-buttons">
+        <button class="button button-primary" id="resume-button" type="button">RESUME RACE <span>↗</span></button>
+        <button class="button button-secondary" id="restart-button" type="button">START OVER</button>
+      </div>
+    </section>
+
+    <section class="finish-screen overlay-card" id="finish-screen" hidden aria-labelledby="finish-title">
+      <div class="overlay-icon finish-icon" aria-hidden="true">✦</div>
+      <p class="eyebrow">RUN COMPLETE</p>
+      <h2 id="finish-title">Nice run, Tux.</h2>
+      <p id="finish-summary">You made it down Bunny Hill.</p>
+      <div class="finish-score"><span>HERRING COLLECTED</span><strong id="finish-herring">000</strong></div>
+      <div class="overlay-buttons">
+        <button class="button button-primary" id="again-button" type="button">RACE AGAIN <span>↗</span></button>
+        <button class="button button-secondary" id="finish-menu-button" type="button">BACK TO MENU</button>
+      </div>
+    </section>
+
+    <nav class="race-actions" id="race-actions" aria-label="Race actions" hidden>
+      <button class="action-button action-jump" type="button" data-action="jump" aria-label="Jump" title="Jump (E)"><span class="action-glyph">↑</span><span>JUMP</span></button>
+      <button class="action-button action-trick" type="button" data-action="trick" aria-label="Trick" title="Trick (D + arrows)"><span class="action-glyph">↗</span><span>TRICK</span></button>
+      <button class="action-button icon-action" id="pause-button" type="button" aria-label="Pause race" title="Pause (P)"><span>Ⅱ</span></button>
+      <button class="action-button icon-action quit-action" id="quit-button" type="button" aria-label="Quit race" title="Quit race"><span>×</span></button>
+    </nav>
+
+    <div class="touch-controls" id="touch-controls" aria-label="Touch race controls" hidden>
+      <div class="steer-pad" aria-label="Steering">
+        <button type="button" data-control="left" aria-label="Steer left">←</button>
+        <button type="button" data-control="right" aria-label="Steer right">→</button>
+      </div>
+      <div class="drive-pad" aria-label="Speed controls">
+        <button type="button" data-control="paddle" aria-label="Paddle">PADDLE</button>
+        <button type="button" data-control="brake" aria-label="Brake">BRAKE</button>
+      </div>
+    </div>
+
+    <div class="help-backdrop" id="help-backdrop" hidden>
+      <section class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title" tabindex="-1">
+        <header class="dialog-header">
+          <div><p class="eyebrow">QUICK FIELD GUIDE</p><h2 id="help-title">How to play</h2></div>
+          <button class="dialog-close" id="close-help-button" type="button" aria-label="Close controls">×</button>
+        </header>
+        <div class="control-groups">
+          <section class="control-group"><h3><span class="control-icon">⌨</span> KEYBOARD</h3>
+            <dl>
+              <div><dt>Steer</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
+              <div><dt>Paddle</dt><dd><kbd>↑</kbd></dd></div>
+              <div><dt>Brake</dt><dd><kbd>↓</kbd> <kbd>SPACE</kbd></dd></div>
+              <div><dt>Jump · hold to charge</dt><dd><kbd>E</kbd></dd></div>
+              <div><dt>Tricks in the air</dt><dd><kbd>D</kbd> + arrows</dd></div>
+              <div><dt>Camera</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dd></div>
+              <div><dt>Pause / quit</dt><dd><kbd>P</kbd> / <kbd>ESC</kbd></dd></div>
+            </dl>
+          </section>
+          <section class="control-group"><h3><span class="control-icon">✋</span> TOUCH & GAMEPAD</h3>
+            <p>On touch screens, steer with the left pad and paddle or brake with the right. Jump and trick buttons appear during a run.</p>
+            <p class="gamepad-note"><span class="gamepad-dot"></span> A gamepad works too. Left stick or D-pad steers; face buttons paddle, brake, jump and trick.</p>
+          </section>
+        </div>
+        <div class="dialog-footer"><span>GOOD LUCK OUT THERE</span><button class="button button-primary" id="got-it-button" type="button">GOT IT <span>↗</span></button></div>
+      </section>
+    </div>
+
+    <div class="orientation-shield" id="orientation-shield" hidden>
+      <div class="orientation-card">
+        <div class="rotate-icon" aria-hidden="true"><svg viewBox="0 0 80 80"><rect x="23" y="15" width="31" height="50" rx="5"/><path d="M12 43c1.4 11 10.7 19.5 22 19.5h8M38 56l5 6.5-5 6.5M67 37C65.5 26 56.3 17.5 45 17.5h-8M42 24l-5-6.5 5-6.5"/></svg></div>
+        <p class="eyebrow">A WIDER VIEW</p>
+        <h2>Turn your device<br>sideways to play.</h2>
+        <p>The mountain looks better in landscape.</p>
+        <button class="button button-secondary" id="continue-portrait-button" type="button">CONTINUE ANYWAY</button>
+      </div>
+    </div>
+
+    <footer class="page-footer">
+      <span class="footer-version"><span class="footer-live-dot"></span> VERSION 0.61 <i>·</i> IN YOUR BROWSER</span>
+      <span class="footer-credit">Tux Racer © 1999–2001 Jasmin F. Patry and Sunspire Studios</span>
+      <span class="footer-note">Independent visual recreation · not the original web port</span>
+    </footer>
+  </main>
+</body>
+</html>
