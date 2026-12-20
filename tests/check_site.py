@@ -42,8 +42,11 @@ def fail(message):
 
 html_path = SITE / "index.html"
 script_path = SITE / "app.js"
+root_index = ROOT / "index.html"
 if not html_path.is_file() or not script_path.is_file():
     fail("site/index.html or site/app.js is missing")
+if not root_index.is_file() or "site/" not in root_index.read_text(encoding="utf-8"):
+    fail("root Pages fallback must redirect visitors into site/")
 
 html = html_path.read_text(encoding="utf-8")
 script = script_path.read_text(encoding="utf-8")
