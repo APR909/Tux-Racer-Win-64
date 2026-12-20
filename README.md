@@ -128,9 +128,10 @@ A separate static, visual recreation inspired by the Tux Racer 0.61 browser
 page lives in [`site/`](site/). It is not the original web port or game engine;
 the small canvas demo does not reproduce the original physics. The
 [Pages workflow](.github/workflows/deploy-pages.yml) deploys it on pushes to
-`main`. Before the first deploy, set **Settings → Pages → Source** to
-**GitHub Actions**. See [`site/README.md`](site/README.md) for local preview and
-scope details.
+`main`. For direct artifact publishing, set **Settings → Pages → Source** to
+**GitHub Actions**. If Pages is still using the legacy `main`-root source,
+[`index.html`](index.html) redirects visitors to the recreation under `site/`.
+See [`site/README.md`](site/README.md) for local preview and scope details.
 
 ## Credits and license
 
